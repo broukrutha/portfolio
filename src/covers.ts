@@ -1,5 +1,7 @@
-/* Project prints use the same drawing units at every viewport size.
-   They are drawn once on entry and remain static except for CSS hover. */
+import { gsap } from 'gsap'
+
+// Only the foreground of each print changes during its short interaction.
+type Detail = (layer: Pen, phase: number) => void
 type Pen = CanvasRenderingContext2D
 const { PI, sin, cos, exp, sqrt } = Math
 
@@ -7,7 +9,7 @@ function randomSource(seed: number) {
   return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
 }
 
-function voice(p: Pen) {
+function voice(p: Pen): Detail {
   const grad = p.createLinearGradient(20, 0, 840, 590)
   grad.addColorStop(0, '#b7d8fe')
   grad.addColorStop(0.36, '#629cf5')
@@ -15,7 +17,7 @@ function voice(p: Pen) {
   grad.addColorStop(1, '#1826a7')
   p.fillStyle = grad
   p.fillRect(0, 0, 1000, 600)
-  const rand = randomSource(123)
+
   // Superposed ribbons are sampled separately from the amplitude bars.
   for (let i = 0; i < 76; i++) {
     const f = i / 76
@@ -33,25 +35,28 @@ function voice(p: Pen) {
     p.lineWidth = 1.15
     p.stroke()
   }
-  for (let x = -2; x <= 1000; x += 8) {
-    const t = x / 1000
-    const bell = (center: number, r: number) => exp(-(((t - center) / r) ** 2))
-    const amp =
-      3 +
-      190 * bell(0.42, 0.064) +
-      75 * bell(0.215, 0.053) +
-      150 * bell(0.623, 0.052) +
-      85 * bell(0.724, 0.04) +
-      44 * bell(0.855, 0.048)
-    const h = amp * (0.49 + 0.84 * rand())
-    p.fillStyle = 'rgba(253,254,255,.91)'
-    p.beginPath()
-    p.roundRect(x, 302 - h, 3.9, h * 2, 2)
-    p.fill()
+  return (p, phase) => {
+    const rand = randomSource(123)
+    for (let x = -2; x <= 1000; x += 8) {
+      const t = x / 1000
+      const bell = (center: number, r: number) => exp(-(((t - center) / r) ** 2))
+      const amp =
+        3 +
+        190 * bell(0.42, 0.064) +
+        75 * bell(0.215, 0.053) +
+        150 * bell(0.623, 0.052) +
+        85 * bell(0.724, 0.04) +
+        44 * bell(0.855, 0.048)
+      const sweep = bell(phase * 1.5 - 0.25, 0.095)
+      const h = amp * (0.49 + 0.84 * rand()) * (1 + 0.17 * sweep * sin(phase * 48 + t * 38))
+      p.fillStyle = 'rgba(253,254,255,.91)'
+      p.beginPath()
+      p.roundRect(x, 302 - h, 3.9, h * 2, 2)
+      p.fill()
+    }
   }
 }
-
-function agents(p: Pen) {
+function agents(p: Pen): Detail {
   p.fillStyle = '#11131a'
   p.fillRect(0, 0, 1000, 600)
   const rand = randomSource(47)
@@ -86,30 +91,33 @@ function agents(p: Pen) {
     p.arc(pt.x, pt.y, 1.6 + 0.8 * pt.z, 0, 2 * PI)
     p.fill()
   }
-  for (const [ang, t, r] of [
-    [-0.37, 1.25, 4],
-    [0.53, 3.47, 7],
-    [-0.92, 5.56, 7],
-    [0.18, 2.28, 4],
-  ]) {
-    p.save()
-    p.rotate(ang)
-    p.strokeStyle = 'rgba(200,205,255,.56)'
-    p.beginPath()
-    p.ellipse(0, 0, 359, 98, 0, 0, 2 * PI)
-    p.stroke()
-    p.beginPath()
-    p.arc(359 * cos(t), 98 * sin(t), r, 0, 2 * PI)
-    p.fillStyle = '#fff'
-    p.shadowColor = '#b4c5ff'
-    p.shadowBlur = 22
-    p.fill()
-    p.fill()
-    p.restore()
+  return (p, phase) => {
+    p.translate(500, 297)
+    for (const [ang, start, r] of [
+      [-0.37, 1.25, 4],
+      [0.53, 3.47, 7],
+      [-0.92, 5.56, 7],
+      [0.18, 2.28, 4],
+    ]) {
+      const t = start + (ang < 0 ? 1 : -1) * phase * 2 * PI
+      p.save()
+      p.rotate(ang)
+      p.strokeStyle = 'rgba(200,205,255,.56)'
+      p.beginPath()
+      p.ellipse(0, 0, 359, 98, 0, 0, 2 * PI)
+      p.stroke()
+      p.beginPath()
+      p.arc(359 * cos(t), 98 * sin(t), r, 0, 2 * PI)
+      p.fillStyle = '#fff'
+      p.shadowColor = '#b4c5ff'
+      p.shadowBlur = 22
+      p.fill()
+      p.fill()
+      p.restore()
+    }
   }
 }
-
-function relay(p: Pen) {
+function relay(p: Pen): Detail {
   const random = randomSource(234)
   p.fillStyle = '#ffbf53'
   p.fillRect(0, 0, 1000, 600)
@@ -136,39 +144,96 @@ function relay(p: Pen) {
   p.moveTo(-590, -234)
   p.lineTo(650, -234)
   p.stroke()
-  p.strokeStyle = '#262419'
-  p.lineWidth = 8
-  p.lineJoin = 'round'
-  p.beginPath()
-  p.moveTo(-273, 0)
-  p.lineTo(-91, 0)
-  p.lineTo(-91, -117)
-  p.lineTo(91, -117)
-  p.lineTo(91, 117)
-  p.lineTo(273, 117)
-  p.stroke()
-  p.beginPath()
-  p.arc(-273, 0, 15, 0, 2 * PI)
-  p.fillStyle = '#fff'
-  p.fill()
-  p.stroke()
-  p.translate(273, 117)
-  p.rotate(0.32)
-  p.fillStyle = '#262419'
-  p.beginPath()
-  p.moveTo(0, 0)
-  p.bezierCurveTo(-12, -22, -55, -63, -55, -98)
-  p.arc(0, -98, 55, PI, 2 * PI)
-  p.bezierCurveTo(55, -63, 12, -22, 0, 0)
-  p.fill()
-  p.fillStyle = '#ffbf53'
-  p.beginPath()
-  p.arc(0, -98, 21, 0, 2 * PI)
-  p.fill()
+  return (p, phase) => {
+    p.translate(500, 300)
+    p.rotate(-0.32)
+    p.strokeStyle = '#262419'
+    p.lineWidth = 8
+    p.lineJoin = 'round'
+    p.beginPath()
+    p.moveTo(-273, 0)
+    p.lineTo(-91, 0)
+    p.lineTo(-91, -117)
+    p.lineTo(91, -117)
+    p.lineTo(91, 117)
+    p.lineTo(273, 117)
+    p.stroke()
+    // The five road segments total 897 drawing units.
+    if (phase > 0 && phase < 1) {
+      p.save()
+      p.setLineDash([90, 1100])
+      p.lineDashOffset = 90 - 987 * phase
+      p.strokeStyle = '#fff'
+      p.lineWidth = 4
+      p.stroke()
+      p.restore()
+    }
+    p.beginPath()
+    p.arc(-273, 0, 15, 0, 2 * PI)
+    p.fillStyle = '#fff'
+    p.fill()
+    p.stroke()
+    p.translate(273, 117)
+    p.rotate(0.32)
+    if (phase > 0.7) p.translate(0, -30 * sin(((phase - 0.7) * PI) / 0.3) ** 2)
+    p.fillStyle = '#262419'
+    p.beginPath()
+    p.moveTo(0, 0)
+    p.bezierCurveTo(-12, -22, -55, -63, -55, -98)
+    p.arc(0, -98, 55, PI, 2 * PI)
+    p.bezierCurveTo(55, -63, 12, -22, 0, 0)
+    p.fill()
+    p.fillStyle = '#ffbf53'
+    p.beginPath()
+    p.arc(0, -98, 21, 0, 2 * PI)
+    p.fill()
+  }
+}
+
+// One pass per pointer entry or keyboard focus. No animation runs while idle.
+function addDetail(canvas: HTMLCanvasElement, draw: Detail) {
+  const layer = document.createElement('canvas')
+  layer.className = 'detail'
+  layer.setAttribute('aria-hidden', 'true')
+  layer.width = canvas.width
+  layer.height = canvas.height
+  const ctx = layer.getContext('2d')
+  if (!ctx) return
+  canvas.after(layer)
+  const progress = { phase: 0 }
+  function paint() {
+    ctx!.clearRect(0, 0, layer.width, layer.height)
+    ctx!.save()
+    ctx!.scale(1.4, 1.4)
+    draw(ctx!, progress.phase)
+    ctx!.restore()
+  }
+  paint()
+  const card = canvas.closest('a')!
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  function animate() {
+    if (reduced.matches || !layer.offsetWidth || gsap.isTweening(progress)) return
+    gsap.fromTo(
+      progress,
+      { phase: 0 },
+      {
+        phase: 1,
+        duration: 1.65,
+        ease: 'power1.inOut',
+        onUpdate: paint,
+      },
+    )
+  }
+  card.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'mouse') animate()
+  })
+  card.addEventListener('focus', () => {
+    if (card.matches(':focus-visible')) animate()
+  })
 }
 
 export function printCovers() {
-  const drawings: Record<string, (p: Pen) => void> = { voice, agents, relay }
+  const drawings: Record<string, (p: Pen) => Detail> = { voice, agents, relay }
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
@@ -179,7 +244,7 @@ export function printCovers() {
         canvas.width = 1400
         canvas.height = 840
         p.scale(1.4, 1.4)
-        drawings[canvas.dataset.cover!](p)
+        addDetail(canvas, drawings[canvas.dataset.cover!](p))
         observer.unobserve(canvas)
       }
     },

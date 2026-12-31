@@ -83,6 +83,7 @@ svg {
   flex: none;
 }
 .symbols,
+.sr-only,
 .skip:not(:focus) {
   position: absolute;
   overflow: hidden;
@@ -436,9 +437,30 @@ h2 sup {
   height: auto;
   position: absolute;
   right: 0;
-  top: 54%;
+  top: 31%;
   transform: translateY(-50%);
   transform-origin: 75% 50%;
+}
+.art canvas.detail {
+  position: absolute;
+  inset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pixvault::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, transparent 48%, #fff9 49.9%, #fff2 50%, transparent 62%);
+    transform: translateY(-65%);
+  }
+  .project:is(:hover, :focus-visible) .pixvault::after {
+    animation: scan 1.35s cubic-bezier(0.3, 0.03, 0.12, 1);
+  }
+  @keyframes scan {
+    to {
+      transform: translateY(65%);
+    }
+  }
 }
 .project:hover canvas {
   transform: scale(1.06);
@@ -976,6 +998,8 @@ dialog p + p {
   margin-top: 16px;
 }
 .squares i {
+  transition: background-color 220ms;
+
   aspect-ratio: 1;
   background: #c9cde0;
   border-radius: 2px;
@@ -1011,6 +1035,10 @@ dialog p + p {
   font-weight: 500;
 }
 .writer {
+  transition:
+    background-color 200ms,
+    color 200ms;
+
   grid-column: 1/-1;
 }
 .writer[data-decision='0'] {

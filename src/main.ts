@@ -11,7 +11,11 @@ function toggleMenu(open = false) {
   menu.setAttribute('aria-expanded', String(open))
   menu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu')
 }
-menu.onclick = () => toggleMenu(!nav.classList.contains('open'))
+menu.onclick = (e) => {
+  const open = !nav.classList.contains('open')
+  toggleMenu(open)
+  if (open && e.detail === 0) nav.querySelector('a')!.focus()
+}
 document.addEventListener('click', (e) => {
   if (!menu.contains(e.target as Node)) toggleMenu()
 })
@@ -22,7 +26,7 @@ document.addEventListener('keydown', (e) => {
   }
 })
 document.addEventListener('focusin', (e) => {
-  if (!$('.navigation').contains(e.target as Node)) toggleMenu()
+  if (e.target !== menu && !nav.contains(e.target as Node)) toggleMenu()
 })
 
 const animated = window.matchMedia('(prefers-reduced-motion: no-preference)')
@@ -108,9 +112,7 @@ if (animated.matches) {
     ease: 'power3.out',
     clearProps: 'transform,opacity',
   })
-}
-// Content stays visible with scripts off or when the user opts out of motion.
-if (animated.matches) {
+  // Content stays visible with scripts off or when the user opts out of motion.
   const reveal = new IntersectionObserver(
     (entries) => {
       for (const item of entries) {
