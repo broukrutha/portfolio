@@ -33,7 +33,7 @@ export interface Film {
   steps: [name: string, text: string][]
 }
 
-/** Recordings of the real products, 14 to 24 seconds each. */
+/** Recordings of the real products, 14 to 30 seconds each. */
 export const films: Record<Project['slug'], Film> = {
   'voice-agent': {
     wide: { src: voice, still: voiceStill, starts: [0, 5, 9] },
@@ -75,17 +75,17 @@ export const films: Record<Project['slug'], Film> = {
     ],
   },
   pixvault: {
-    wide: { src: pixvault, still: pixvaultStill, starts: [0, 4.92, 12.24] },
-    phone: { src: pixvaultPhone, still: pixvaultPhoneStill, starts: [0, 4.46, 9.79] },
-    alt: 'PixVault’s own page. It shows a face as the points that recognition software measures.',
-    note: 'Recorded on PixVault’s own page. The portrait is a public-domain photo from NASA.',
+    wide: { src: pixvault, still: pixvaultStill, starts: [0, 9.47, 19.8] },
+    phone: { src: pixvaultPhone, still: pixvaultPhoneStill, starts: [0, 9.33, 21.1] },
+    alt: 'PixVault’s result page. A portrait is split into before and after, and three recognisers each report that it no longer matches.',
+    note: 'Recorded in the PixVault app, with the wait cut short. The portrait is a public-domain photo from NASA. I edited the copy for this test.',
     steps: [
-      ['See what software sees', 'Recognition software turns a face into a list of 512 numbers.'],
-      ['Move the numbers', 'PixVault changes the brightness inside the face, a little at a time.'],
+      ['Protect a photo', 'PixVault finds the face and changes its brightness, a little at a time.'],
       [
         'Test the result',
-        'At Maximum the match score falls to 0.12. InsightFace calls it the same person from 0.30.',
+        'Three recognisers stop matching this face. One of them took no part in the change.',
       ],
+      ['Check a copy', 'The shuttle is gone from this copy. PixVault finds the edit and marks it.'],
     ],
   },
 }

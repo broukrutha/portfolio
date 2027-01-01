@@ -15,7 +15,7 @@ const systems = [
   },
   {
     name: 'Observability',
-    question: 'Where did a slow request spend its time?',
+    question: 'Why was this request slow?',
     detail:
       'I’m building a dashboard with OpenTelemetry and the Grafana LGTM stack. It connects logs, metrics and traces so engineers can follow a latency spike back to an individual request.',
   },
@@ -107,32 +107,37 @@ const systems = [
   const title = find('.title')
   const rows = find('dl')
   canvas.hidden = example.hidden = false
-  const drawing = graph3d(canvas, find('.words'), (now, mode) => {
-    example.dataset['mode'] = String(mode)
-    title.textContent = now.title
-    rows.replaceChildren(
-      ...now.rows.map(([label, text]) => {
-        const row = document.createElement('div')
-        const name = document.createElement('dt')
-        const value = document.createElement('dd')
-        name.textContent = label
-        name.className = label.toLowerCase()
-        value.textContent = text
-        row.append(name, value)
-        return row
-      }),
-    )
-    if (moving())
-      for (const [i, row] of [title, ...rows.children].entries())
-        row.animate(
-          { opacity: [0, 1], translate: ['0 0.4rem', '0 0'] },
-          { duration: 420, delay: 130 * i, easing: 'ease-out', fill: 'backwards' },
-        )
-  })
+  const drawing = graph3d(
+    canvas,
+    find('.words'),
+    (now, mode) => {
+      example.dataset['mode'] = String(mode)
+      title.textContent = now.title
+      rows.replaceChildren(
+        ...now.rows.map(([label, text]) => {
+          const row = document.createElement('div')
+          const name = document.createElement('dt')
+          const value = document.createElement('dd')
+          name.textContent = label
+          name.className = label.toLowerCase()
+          value.textContent = text
+          row.append(name, value)
+          return row
+        }),
+      )
+      if (moving())
+        for (const [i, row] of [title, ...rows.children].entries())
+          row.animate(
+            { opacity: [0, 1], translate: ['0 0.4rem', '0 0'] },
+            { duration: 420, delay: 130 * i, easing: 'ease-out', fill: 'backwards' },
+          )
+    },
+    (row) => [...rows.children].forEach((item, i) => item.classList.toggle('now', i === row)),
+  )
   function choose(i: number) {
     buttons.forEach((button, k) => button.setAttribute('aria-pressed', String(k === i)))
     panels.forEach((panel, k) => (panel.hidden = k !== i))
-    drawing.show(i)
+    void drawing.show(i)
   }
   buttons.forEach((button, i) => button.addEventListener('click', () => choose(i)))
   find('.next').addEventListener('click', () => drawing.next())
@@ -291,7 +296,8 @@ const systems = [
     color: var(--signal);
     font-weight: 560;
   }
-  [data-mode='1'] .title {
+  [data-mode='1'] .title,
+  [data-mode='2'] .title {
     color: var(--warn);
   }
   /* Tall enough for the longest example, so the page below never moves. */
@@ -311,6 +317,14 @@ const systems = [
   }
   dl :global(dt) {
     color: var(--quiet);
+  }
+  /* The row that the drawing is showing. */
+  dl :global(dt),
+  dl :global(dd) {
+    transition: color 0.3s;
+  }
+  dl :global(.now dt) {
+    color: var(--warn);
   }
   /* The same marks as in the drawing. */
   dl :global(:is(.obligation, .policy, .control))::before {
@@ -352,7 +366,7 @@ const systems = [
     .ready .graph {
       position: static;
       order: 2;
-      height: clamp(21rem, 106vw, 32rem);
+      height: clamp(21rem, 106vw, 40rem);
     }
     .ready .words {
       display: contents;
@@ -378,7 +392,12 @@ const systems = [
   }
   @media (max-width: 420px) {
     dl :global(div) {
-      grid-template-columns: 7.2rem minmax(0, 1fr);
+      grid-template-columns: 6rem minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 350px) {
+    dl {
+      min-height: 14rem;
     }
   }
 </style>

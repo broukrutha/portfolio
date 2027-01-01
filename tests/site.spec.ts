@@ -168,7 +168,7 @@ test('each project scene shows its real screen', async ({ page }) => {
     /voice agent’s console/,
     /Relay’s operations desk/,
     /AgentSphere during a run/,
-    /PixVault’s own page/,
+    /PixVault’s result page/,
   ]) {
     const screen = page.getByRole('img', { name })
     await screen.scrollIntoViewIfNeeded()
@@ -359,6 +359,22 @@ test('the UBS graph names what it shows and moves on by itself', async ({ page }
   // Without a press, the following example comes up after a few seconds.
   await ubs.locator('.graph').scrollIntoViewIfNeeded()
   await expect(ubs.locator('dd').first()).toHaveText('Record order calls', { timeout: 15_000 })
+})
+
+test('the observability view goes from a spike to its trace and its log line', async ({ page }) => {
+  await page.goto('/#experience')
+  const ubs = page.getByRole('article', { name: 'UBS' })
+  await ubs.getByRole('button', { name: 'Observability' }).click()
+  await ubs.locator('.graph').scrollIntoViewIfNeeded()
+  await expect(ubs.locator('dt')).toHaveText(['Metric', 'Trace', 'Log'])
+  await expect(ubs.getByText('Cause: no free connection')).toBeVisible()
+  // The row that the drawing shows is marked, one after another, and in the end none is.
+  const now = ubs.locator('.now dt')
+  await expect(now).toHaveText('Trace', { timeout: 15_000 })
+  await expect(now).toHaveText('Log', { timeout: 15_000 })
+  await expect(now).toHaveCount(0, { timeout: 15_000 })
+  await ubs.getByRole('button', { name: 'Next example' }).click()
+  await expect(ubs.getByText('Cause: one query for each policy')).toBeVisible()
 })
 
 test('mobile navigation supports Escape and a jump to experience', async ({ page }) => {

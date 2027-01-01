@@ -1,8 +1,25 @@
 ---
 import { Image } from 'astro:assets'
-import protect from '../../assets/pixvault-protect.jpg'
+import after from '../../assets/pixvault-after.jpg'
+import before from '../../assets/pixvault-before.jpg'
+import change from '../../assets/pixvault-change.jpg'
 import Replay from '../../components/Replay.astro'
 import Case from '../../layouts/Case.astro'
+
+// The face from the run in the film, before and after, and what changed.
+const faces = [
+  { src: before, name: 'Before', alt: 'Close view of the face in the NASA portrait.' },
+  {
+    src: after,
+    name: 'After',
+    alt: 'The same face after protection. It looks the same, with faint marks on the skin.',
+  },
+  {
+    src: change,
+    name: 'What changed',
+    alt: 'Fine, maze-like lines that cover the face and nothing else.',
+  },
+]
 
 // Matches out of five portraits after JPEG compression at quality 75, from the repository's README.
 const levels = [
@@ -45,14 +62,17 @@ const levels = [
         checks the result. If that model still recognises the face, the app says so.
       </p>
       <figure>
-        <Image
-          src={protect}
-          alt="PixVault’s result page. A portrait is split into before and after, and three recognisers each report that it no longer matches."
-          widths={[640, 1100, 1600]}
-          sizes="(max-width: 860px) 92vw, 62vw"
-        />
+        <ul class="faces">
+          {faces.map(({ src, name, alt }) => (
+            <li>
+              <Image src={src} alt={alt} widths={[368, 736]} sizes="(max-width: 860px) 30vw, 20vw" />
+              <span class="small">{name}</span>
+            </li>
+          ))}
+        </ul>
         <figcaption class="small quiet">
-          The result page, with a public-domain NASA portrait. Photos stay on your own computer.
+          The face from the film, at balanced strength. The last picture shows the changes 10 times
+          stronger. Photos stay on your own computer.
         </figcaption>
       </figure>
     </div>
@@ -102,3 +122,19 @@ const levels = [
     </div>
   </section>
 </Case>
+
+<style>
+  figure .faces {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(0.5rem, 1.4vw, 1.25rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .faces li {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
+  }
+</style>

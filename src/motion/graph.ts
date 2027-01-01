@@ -1,5 +1,5 @@
-// The UBS work as one 3D drawing: an example knowledge graph, a search that finds problems in it, and the
-// trace of a slow request. Every name, passage and number in here is made up. None of it comes from the bank.
+// The UBS work as one 3D drawing: an example knowledge graph, a search that finds problems in it, and the way
+// from a slow moment to its cause (signals.ts). Every name, passage and number in here is made up. None of it comes from the bank.
 import { graphics } from './gl'
 import { moving, onSwitch } from './switch'
 
@@ -175,57 +175,17 @@ const search: Scene[] = [
   },
 ]
 
-const STEPS = ['Request', 'Sign-in check', 'Graph search', 'Policy lookup', 'Write answer']
-/** When each step of a request starts and ends, in seconds. The last value is the slow step. */
-const REQUESTS: [spans: [number, number][], slow: number][] = [
-  [[[0, 1.84], [0.03, 0.09], [0.09, 0.33], [0.33, 1.62], [1.62, 1.84]], 3], // prettier-ignore
-  [[[0, 0.71], [0.03, 0.09], [0.09, 0.31], [0.31, 0.44], [0.44, 0.71]], -1], // prettier-ignore
-  [[[0, 2.1], [0.03, 1.38], [1.38, 1.61], [1.61, 1.76], [1.76, 2.1]], 1], // prettier-ignore
-]
-const time = ([from, to]: [number, number]) => (to - from).toFixed(2) + ' s'
-const traces: Scene[] = REQUESTS.map(([spans, slow]) => ({
-  title: slow < 0 ? 'A normal request' : 'A slow request',
-  rows: [
-    ['Whole request', time(spans[0]!)],
-    slow < 0
-      ? ['Slowest step', 'None stands out']
-      : ['Slowest step', STEPS[slow] + ', ' + time(spans[slow]!)],
-  ],
-  path: [],
-  warn: [],
-  seconds: 6,
-}))
+const modes: Scene[][] = [graph, search]
 
-const ROW = (row: number) => -0.58 + row * 0.31
-
-/** The same dots as bars on a timeline: one row for each step, as long as the step took. */
-const bars = REQUESTS.map(([spans]) => {
-  const whole = spans.reduce((sum, [from, to]) => sum + to - from, 0)
-  const spots: Spot[] = []
-  spans.forEach(([from, to], row) => {
-    const left = TOTAL - spots.length
-    const count =
-      row === spans.length - 1 ? left : max(4, Math.round(((to - from) / whole) * TOTAL * 0.94))
-    for (let i = 0; i < count; i++) {
-      const across = count > 1 ? i / (count - 1) : 0
-      spots.push([
-        -1.18 + ((from + (to - from) * across) / 2.1) * 2.36,
-        ROW(row) + (i % 2 ? 0.018 : -0.018),
-        0,
-      ])
-    }
-  })
-  return spots.slice(0, TOTAL)
-})
-const rowOf = bars.map((spots) => spots.map(([, y]) => Math.round((y - ROW(0)) / 0.31)))
-
-const modes = [graph, search, traces]
-
-/** Draws on `canvas`, and calls `tell` with the words for each new example. */
+/**
+ * Draws on `canvas`. Calls `tell` with the words for each new example, and `point` with the row of them that
+ * the drawing is showing, or -1 for all.
+ */
 export function graph3d(
   canvas: HTMLCanvasElement,
   words: HTMLElement,
   tell: (example: Example, mode: number) => void,
+  point: (row: number) => void,
 ) {
   const ctx = canvas.getContext('2d')
   const style = getComputedStyle(canvas)
@@ -234,6 +194,14 @@ export function graph3d(
   const BLUE = color('--signal')
   const WARN = color('--warn')
   const PAPER = color('--paper')
+  let board: ReturnType<typeof import('./signals').signals> | undefined
+  /** The observability drawing comes in its own file, once the reader is near. */
+  const load = async () => {
+    if (board || !ctx) return
+    const { incidents, signals } = await import('./signals')
+    modes[2] = incidents.map((incident) => ({ ...incident, path: [], warn: [] }))
+    board ??= signals(ctx, { INK, QUIET: color('--quiet'), BLUE, WARN, PAPER }, TOTAL)
+  }
   const home = settle()
   // The graph opens from its middle the first time it is seen.
   const spots = home.map((spot) => spot.map((v) => v * 0.1) as Spot)
@@ -243,10 +211,15 @@ export function graph3d(
   const coarse = graphics() === 'light'
 
   let mode = 0
+  let wanted = 0
   let index = 0
   let clock = 0
   let since = 0
   let web = 1
+  /** The incident on the board, and how long it has been there. They stay as they are while it fades. */
+  let incident = 0
+  let told = 0
+  let row = -2
   let yaw = 0.4
   let pitch = 0.1
   let aim: [number, number] = [yaw, pitch]
@@ -286,11 +259,14 @@ export function graph3d(
       }
     return best
   }
+  /** The panels stand at a slight angle, less so on a narrow screen. */
+  const front = (): [number, number] => (canvas.clientWidth < 520 ? [-0.14, 0.12] : [-0.33, 0.17])
   function begin(next: number) {
     index = (next + modes[mode]!.length) % modes[mode]!.length
     since = 0
     const ids = [...new Set(scene().path.flat())]
-    aim = mode === 2 ? [0.32, -0.2] : bestView(ids)
+    if (mode === 2) incident = index
+    aim = mode === 2 ? front() : bestView(ids)
     // Turn the short way round.
     aim[0] += Math.round((yaw - aim[0]) / TAU) * TAU
     tell(scene(), mode)
@@ -298,7 +274,7 @@ export function graph3d(
   }
   /** Jumps to the end of the scene, for readers who have motion switched off. */
   function finish() {
-    since = 3
+    since = mode === 2 ? 8 : 3
     yaw = aim[0]
     pitch = aim[1]
     advance(1)
@@ -306,15 +282,17 @@ export function graph3d(
   }
 
   function advance(share: number) {
-    const goal = mode === 2 ? bars[index]! : home
     spots.forEach((spot, i) => {
-      for (let k = 0; k < 3; k++) spot[k]! += (goal[i]![k]! - spot[k]!) * share
+      for (let k = 0; k < 3; k++) spot[k]! += (home[i]![k]! - spot[k]!) * share
     })
+    if (mode === 2) told = since
+    const pointed = mode < 2 ? -1 : hover >= 0 ? hover : (board?.stage(since) ?? -1)
+    if (pointed !== row) point((row = pointed))
     web += ((mode === 2 ? 0 : 1) - web) * share
     const { path } = scene()
     const on = new Set<number>()
     const drawn = new Map<number, number>()
-    if (hover >= 0) {
+    if (mode < 2 && hover >= 0) {
       on.add(hover)
       near[hover]!.forEach((i) => on.add(i))
       links.forEach((pair, i) => pair.includes(hover) && drawn.set(i, 1))
@@ -364,7 +342,8 @@ export function graph3d(
     }
   }
 
-  function paint() {
+  /** `share` is how far the panels move towards their places. */
+  function paint(share = 1) {
     if (!ctx || !canvas.clientWidth) return
     const ratio = size()
     const W = canvas.clientWidth
@@ -379,11 +358,30 @@ export function graph3d(
     const cx = (left + W) / 2
     const cy = H / 2
     const room = W - left
-    const R = mode === 2 ? min(room * 0.36, H * 0.48) : min(room * 0.4, H * 0.42)
-    const a = yaw + 0.16 * sin(clock * 0.45)
-    const b = pitch + 0.06 * sin(clock * 0.37)
-    const wider = mode === 2 ? 1 : min(1.3, max(1, room / H))
-    const taller = min(mode === 2 ? 1.45 : 1.3, max(1, H / room) * (mode === 2 && W < 520 ? 1.3 : 1))
+    const R = min(room * 0.4, H * 0.42)
+    const sway = mode === 2 ? 0.3 : 1
+    const a = yaw + 0.16 * sway * sin(clock * 0.45)
+    const b = pitch + 0.06 * sway * sin(clock * 0.37)
+    const wider = min(1.3, max(1, room / H))
+    const taller = min(1.3, max(1, H / room))
+    const small = W < 520
+    const shown = max(0, 1 - web * 1.6)
+    const view = {
+      W,
+      H,
+      left,
+      yaw: a,
+      pitch: b,
+      clock,
+      since: told,
+      shown,
+      hover: mode === 2 ? hover : -1,
+    }
+    if (shown && board) {
+      board.move(incident, view, share)
+      board.paint(incident, view)
+    }
+    ctx.textBaseline = 'alphabetic'
     seen = spots.map((spot) => {
       const [x, y, z] = turn(spot, a, b)
       const k = 1 / (1 - z * 0.24)
@@ -391,7 +389,6 @@ export function graph3d(
     })
     const fog = (z: number) => max(0.26, min(1, 0.66 + z * 0.5))
     const focus = max(...lit.subarray(0, NAMED))
-    const small = W < 520
     const warn = new Set(hover < 0 && since > 1 ? scene().warn : [])
     ctx.lineCap = 'round'
 
@@ -468,69 +465,24 @@ export function graph3d(
       ctx.fill()
     })
 
-    // The track behind each bar of a trace
-    const [spans, slow] = REQUESTS[mode === 2 ? index : 0]!
-    const reach = mode === 2 ? min(1, since / 1.9) * 2.1 : 0
-    const rows = bars[mode === 2 ? index : 0]!
-    if (web < 0.5) {
-      const shown = 1 - web * 2
-      const spot = (at: number, y: number) => {
-        const [x, up, z] = turn([-1.18 + (at / 2.1) * 2.36, y, 0], a, b)
-        const k = 1 / (1 - z * 0.24)
-        return [cx + x * R * k, cy + up * R * k * taller] as const
-      }
-      ctx.strokeStyle = ctx.fillStyle = BLUE
-      ctx.font = `440 ${small ? 11 : 12.5}px 'Signal Sans', sans-serif`
-      ctx.textAlign = 'center'
-      ctx.lineWidth = 1
-      for (const at of [0, 0.5, 1, 1.5, 2]) {
-        const foot = spot(at, ROW(4) + 0.17)
-        ctx.globalAlpha = 0.2 * shown
-        ctx.beginPath()
-        ctx.moveTo(...spot(at, ROW(0) - 0.1))
-        ctx.lineTo(...foot)
-        ctx.stroke()
-        ctx.globalAlpha = 0.8 * shown
-        ctx.fillText(at + ' s', foot[0], foot[1] + 17)
-      }
-      ctx.font = `520 ${small ? 12 : 13.5}px 'Signal Sans', sans-serif`
-      spans.forEach((span, row) => {
-        const point = (at: number) => spot(at, ROW(row))
-        const bar = [point(span[0]), point(max(span[0], min(span[1], reach)))] as const
-        ctx.strokeStyle = row === slow ? WARN : BLUE
-        ctx.globalAlpha = (row === slow ? 0.36 : 0.26) * shown
-        ctx.lineWidth = small ? 11 : 17
-        ctx.beginPath()
-        ctx.moveTo(...bar[0])
-        ctx.lineTo(...bar[1])
-        ctx.stroke()
-        ctx.globalAlpha = shown
-        ctx.fillStyle = row === slow ? WARN : INK
-        ctx.textAlign = 'left'
-        // The name sits above its bar, clear of the tilt and of the edge of the drawing.
-        const name = STEPS[row]! + ', ' + time(span)
-        const wide = ctx.measureText(name).width
-        const x = min(bar[0][0] - 4, W - wide - 12)
-        const rise = max(0, point(0)[1] - point(2.1)[1]) / (point(2.1)[0] - point(0)[0])
-        ctx.fillText(
-          name,
-          x,
-          bar[0][1] - rise * (min(x + wide, point(span[1])[0]) - bar[0][0]) - (small ? 11 : 16),
-        )
-      })
-    }
-
     // Dots and names, far ones first
     const order = seen.map((_, i) => i).sort((p, q) => seen[p]!.z - seen[q]!.z)
     for (const i of order) {
       const { x, y, z, k } = seen[i]!
       if (i >= NAMED || web < 0.5) {
-        const row = rowOf[mode === 2 ? index : 0]![i]!
-        const passed = rows[i]![0] <= -1.18 + (reach / 2.1) * 2.36
-        ctx.fillStyle = mode === 2 && row === slow && passed ? WARN : BLUE
-        ctx.globalAlpha = web > 0.5 ? fog(z) * (1 - 0.3 * focus) : passed ? 0.95 : 0.22
+        const dot = shown ? board?.dot(i, told) : undefined
+        // On the way between the graph and the chart, a dot is a bit of both.
+        const to = dot?.at ?? [x, y]
+        ctx.fillStyle = dot?.slow && web < 0.5 ? WARN : BLUE
+        ctx.globalAlpha = fog(z) * (1 - 0.3 * focus) * web + (dot ? dot.alpha * (1 - web) : 0)
         ctx.beginPath()
-        ctx.arc(x, y, (web > 0.5 ? 1.6 : small ? 1.7 : 2.3) * k, 0, TAU)
+        ctx.arc(
+          x * web + to[0] * (1 - web),
+          y * web + to[1] * (1 - web),
+          1.6 * k * web + (dot?.size ?? 1.6) * (1 - web),
+          0,
+          TAU,
+        )
         ctx.fill()
         continue
       }
@@ -628,10 +580,11 @@ export function graph3d(
     if (!coarse || now - last > 30) {
       last = now
       clock += dt
-      since += hover < 0 && !held ? dt : 0
+      since += (hover < 0 || mode === 2) && !held ? dt : 0
       if (since > scene().seconds) begin(index + 1)
-      advance(1 - Math.exp(-dt * 4.2))
-      paint()
+      const share = 1 - Math.exp(-dt * 4.2)
+      advance(share)
+      paint(share)
     }
     frame = requestAnimationFrame(tick)
   }
@@ -644,6 +597,7 @@ export function graph3d(
 
   new IntersectionObserver(([entry]) => {
     inView = !!entry?.isIntersecting
+    if (inView) void load()
     start()
   }).observe(canvas)
   new ResizeObserver(() => (moving() ? paint() : finish())).observe(canvas)
@@ -656,7 +610,8 @@ export function graph3d(
     const y = event.clientY - box.top
     let found = -1
     let best = 26
-    if (mode < 2)
+    if (mode === 2) found = board?.hit(x, y) ?? -1
+    else
       for (let i = 0; i < NAMED; i++) {
         const far = hypot(seen[i]!.x - x, seen[i]!.y - y) - seen[i]!.z * 6
         if (far < best) {
@@ -666,7 +621,7 @@ export function graph3d(
       }
     if (found === hover) return
     hover = found
-    canvas.style.cursor = found < 0 ? '' : 'pointer'
+    canvas.style.cursor = found < 0 || mode === 2 ? '' : 'pointer'
     if (!moving()) finish()
   }
   canvas.addEventListener('pointerdown', (event) => {
@@ -679,8 +634,15 @@ export function graph3d(
     if (!seen.length) return
     if (!held) return event.pointerType === 'mouse' ? pick(event) : undefined
     yaw += (event.clientX - held[0]) * 0.007
-    pitch = max(-1, min(1, pitch + (event.clientY - held[1]) * 0.005))
-    aim = [yaw, pitch]
+    pitch += (event.clientY - held[1]) * 0.005
+    if (mode === 2) {
+      // The panels can be tilted, but always face the reader, and swing back when let go.
+      yaw = max(aim[0] - 0.35, min(aim[0] + 0.5, yaw))
+      pitch = max(-0.2, min(0.35, pitch))
+    } else {
+      pitch = max(-1, min(1, pitch))
+      aim = [yaw, pitch]
+    }
     held = [event.clientX, event.clientY]
     if (!moving()) paint()
   })
@@ -693,7 +655,11 @@ export function graph3d(
   })
 
   return {
-    show(next: number) {
+    async show(next: number) {
+      wanted = next
+      if (next === 2) await load()
+      // Another panel may have been chosen in the meantime.
+      if (wanted !== next) return
       mode = next
       hover = -1
       begin(0)
