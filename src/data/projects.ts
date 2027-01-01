@@ -1,13 +1,13 @@
-import type { StillName } from '../lines/svg'
+import type { ShapeName } from '../lines/shapes'
 
 export interface Project {
   slug: 'voice-agent' | 'relay' | 'agentsphere' | 'pixvault'
   name: string
   /** One sentence that says what it is, for the home page and search results. */
   summary: string
-  still: StillName
+  still: ShapeName
   code: string
-  /** The public entry point. Never include access tokens in these URLs. */
+  /** Public demo URL. Keep credentials out of these links. */
   demo?: string
   builtWith: string[]
 }
@@ -20,7 +20,7 @@ export const projects: Project[] = [
     slug: 'voice-agent',
     name: 'AI Calling Agent',
     summary:
-      'A multilingual voice agent that answers questions from documents and books appointments after confirmation.',
+      'A phone agent that answers questions from your documents and books appointments in English and Indian languages.',
     still: 'voice',
     code: github + 'Ai-Calling-Agent',
     demo: 'https://broukrutha-voice-agent.vercel.app/#playground',
@@ -30,7 +30,7 @@ export const projects: Project[] = [
     slug: 'relay',
     name: 'Relay',
     summary:
-      'A missed-delivery assistant that agrees on a new time, books it with the courier and records the customer’s consent.',
+      'A chat assistant for missed deliveries. It finds a new time with the customer, books it with the courier and keeps the proof.',
     still: 'route',
     code: github + 'relay-ndr',
     demo: 'https://relay-ndr.vercel.app/desk',
@@ -40,7 +40,7 @@ export const projects: Project[] = [
     slug: 'agentsphere',
     name: 'AgentSphere',
     summary:
-      'A workspace where AI agents split up a task, work in parallel and ask for approval before changing data.',
+      'A workspace where a team of AI agents splits up a task, works side by side and merges the results into files.',
     still: 'lanes',
     code: github + 'AgentSphere',
     builtWith: ['LangGraph', 'FastAPI', 'PostgreSQL', 'Next.js'],
@@ -49,7 +49,7 @@ export const projects: Project[] = [
     slug: 'pixvault',
     name: 'PixVault',
     summary:
-      'A computer vision experiment that tests how small changes to a portrait affect face matching after JPEG compression.',
+      'An app that changes a portrait slightly, then checks whether two face recognition models can still match it after JPEG compression.',
     still: 'face',
     code: github + 'PixVault',
     builtWith: ['Python', 'PyTorch', 'OpenCV'],

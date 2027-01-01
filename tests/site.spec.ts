@@ -232,6 +232,9 @@ test.describe('without JavaScript', () => {
     ).toHaveCount(3)
     await expect(page.getByRole('link', { name: 'Live voice demo' })).toBeVisible()
     await expect(page.locator('.still img')).toBeVisible()
+    await expect(page.getByRole('list', { name: 'AgentSphere tasks' }).getByRole('listitem')).toHaveText(
+      ['Research', 'Design', 'Code'],
+    )
     await page.goto('/work/relay/')
     for (const result of ['Booked', 'Not booked yet', 'Silent from now on'])
       await expect(page.locator('.result', { hasText: new RegExp(`^${result}$`) })).toBeVisible()
@@ -348,4 +351,46 @@ test('without WebGL the interactive illustration still renders', async ({ page }
   await page.getByRole('button', { name: /Show next shape/ }).click()
   await expect(page.locator('#figure')).toHaveText(/Orbit/)
   expect(await isPainted()).toBe(true)
+})
+
+test('project sections use the original paper, cobalt and night colors', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#work')
+  for (const title of ['voice-agent', 'relay', 'agentsphere', 'pixvault']) {
+    const section = page.locator(`section[aria-labelledby="${title}"]`)
+    const night = title === 'relay'
+    await expect(section).toHaveCSS('background-color', night ? 'rgb(16, 17, 21)' : 'rgb(250, 250, 248)')
+    await expect(section.getByRole('link').first()).toHaveCSS(
+      'color',
+      night ? 'rgb(143, 164, 255)' : 'rgb(35, 70, 236)',
+    )
+  }
+  await expect(page.getByText('Booked. The courier’s reply is lost.')).toBeVisible()
+})
+
+test('AgentSphere tasks stay centered over their own lanes across viewport sizes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const path of ['/#agentsphere', '/work/agentsphere/']) {
+    await page.goto(path)
+    await page.evaluate(() => document.fonts.ready)
+    const list = page.getByRole('list', { name: 'AgentSphere tasks' })
+    const tasks = list.getByRole('listitem')
+    await expect(tasks).toHaveText(['Research', 'Design', 'Code'])
+    for (const width of [320, 390, 709, 980, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const diagram = await list.boundingBox()
+      expect(diagram!.height).toBeGreaterThan(100)
+      const centers = [0.1898, 0.5, 0.8102]
+      for (const [index, ratio] of centers.entries()) {
+        const task = tasks.nth(index)
+        await expect(task).toBeVisible()
+        const rect = await task.boundingBox()
+        expect(Math.abs(rect!.x + rect!.width / 2 - (diagram!.x + diagram!.width / 2))).toBeLessThan(1)
+        expect(
+          Math.abs(rect!.y + rect!.height / 2 - (diagram!.y + diagram!.height * ratio)),
+        ).toBeLessThan(1)
+        expect(rect!.height).toBeLessThan(diagram!.height * 0.3)
+      }
+    }
+  }
 })

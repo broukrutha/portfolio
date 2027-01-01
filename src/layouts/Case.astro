@@ -88,11 +88,11 @@ const next = nextProject(slug)
   }
 
   .drawing.night {
-    padding-block: 0;
+    padding-block: clamp(1.5rem, 4vw, 4rem);
   }
 
   .drawing.pixvault :global(.lines) {
-    width: min(100%, 36rem);
+    width: min(100%, 46rem);
     margin-inline: auto;
   }
 
@@ -202,8 +202,8 @@ const next = nextProject(slug)
   .name {
     font-size: var(--text-title);
     overflow-wrap: anywhere;
-    font-stretch: 100%;
-    font-weight: 530;
+    font-stretch: 112%;
+    font-weight: 620;
     letter-spacing: -0.045em;
     line-height: 1;
     color: var(--signal);
