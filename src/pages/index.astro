@@ -1,244 +1,26 @@
 ---
 import Lines from '../components/Lines.astro'
-import { links, project } from '../data/projects'
+import Hero from '../components/Hero.astro'
+import Work from '../components/Work.astro'
+import Experience from '../components/Experience.astro'
+import { links } from '../data/projects'
 import Page from '../layouts/Page.astro'
-
-const voice = project('voice-agent')
-const relay = project('relay')
-const agents = project('agentsphere')
-const pixvault = project('pixvault')
-
-// ArcFace matches out of five portraits, from the PixVault README.
-const matches = [
-  ['None', 5],
-  ['Subtle', 5],
-  ['Balanced', 3],
-  ['Strong', 1],
-  ['Maximum', 0],
-] as const
 ---
 
 <Page
   title="Broukrutha R, AI and software engineer"
-  description="AI Specialist Intern at UBS, looking for 2027 graduate roles. I build AI systems that answer phone calls, coordinate agents and recover from lost replies."
+  description="AI Specialist Intern at UBS seeking 2027 graduate roles. Try my live voice agent and explore projects in retrieval, agent workflows and computer vision."
 >
-  <section class="hero">
-    <div class="wrap">
-      <h1>Broukrutha R</h1>
-    </div>
-    <div class="coil">
-      <Lines name="coil" first />
-    </div>
-    <div class="wrap intro">
-      <p class="lead">
-        I build AI systems that answer phone calls, coordinate agents and recover when a reply gets lost.
-      </p>
-      <dl>
-        <div>
-          <dt>Now</dt>
-          <dd>AI Specialist Intern at UBS</dd>
-        </div>
-        <div>
-          <dt>Graduating</dt>
-          <dd>May 2027, B.Tech in Computer Science (AI)</dd>
-        </div>
-        <div>
-          <dt>Looking for</dt>
-          <dd>2027 graduate roles in software engineering and applied AI</dd>
-        </div>
-      </dl>
-      <div class="row">
-        <a class="button" href={links.resume}>
-          Résumé (PDF)
-        </a>
-        <a class="link" href="#work">
-          See the work
-        </a>
-      </div>
-    </div>
-  </section>
+  <Hero />
+  <Work />
+  <Experience />
 
-  <div id="work">
-    <section class="scene" aria-labelledby="voice-agent">
-      <div class="wrap top">
-        <h2 id="voice-agent">{voice.name}</h2>
-        <p class="lead">{voice.summary}</p>
-      </div>
-      <Lines name="voice" />
-      <div class="wrap facts">
-        <p>
-          A caller asks about EMI. Speech-to-text writes three separate letters, “E&nbsp;M&nbsp;I”, and a
-          keyword search misses the page with the answer. Fixing that took joined-up letters and better
-          notes on each passage.
-        </p>
-        <div>
-          <p class="number">82 of 83</p>
-          <p>test questions now find the right passage, up from 79.</p>
-          <p class="small quiet">This measures the search, not the spoken answers.</p>
-        </div>
-        <div class="row go">
-          <a class="link" href="/work/voice-agent/">
-            Read the voice agent case study
-          </a>
-          <a class="link" href={voice.code}>
-            Voice agent code
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <section class="scene night" aria-labelledby="relay">
-      <div class="route">
-        <Lines name="route" />
-        <p class="small">Booked. The courier’s reply is lost.</p>
-      </div>
-      <div class="wrap top">
-        <h2 id="relay">{relay.name}</h2>
-        <p class="lead">{relay.summary}</p>
-      </div>
-      <div class="wrap facts">
-        <p>
-          The courier accepts a booking, then its reply never arrives. Send the request again and the
-          parcel could be booked twice. Relay reads the shipment first, and only resends when nothing is
-          there.
-        </p>
-        <div>
-          <p class="number">300 of 300</p>
-          <p>replayed chats ended correctly, with 224 courier replies dropped on purpose.</p>
-          <p class="small quiet">
-            A local simulation. 130 of the 300 chats are different from each other.
-          </p>
-        </div>
-        <div class="row go">
-          <a class="link" href="/work/relay/">
-            Read the Relay case study
-          </a>
-          <a class="link" href={relay.demo}>
-            Relay live demo
-          </a>
-          <a class="link" href={relay.code}>
-            Relay code
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <section class="scene" aria-labelledby="agentsphere">
-      <div class="wrap top">
-        <h2 id="agentsphere">{agents.name}</h2>
-        <p class="lead">{agents.summary}</p>
-      </div>
-      <div class="lanes">
-        <Lines name="lanes" />
-        <ul>
-          <li>Research</li>
-          <li>Design</li>
-          <li>Code</li>
-        </ul>
-      </div>
-      <div class="wrap facts">
-        <p>
-          Agents can work for minutes, and people close tabs. So the run belongs to the workspace on the
-          server, not to the browser that started it.
-        </p>
-        <div>
-          <p class="number">Close the tab</p>
-          <p>The run carries on, and a new tab catches up on everything it missed.</p>
-          <p class="small quiet">Tools that change data still wait for your approval.</p>
-        </div>
-        <div class="row go">
-          <a class="link" href="/work/agentsphere/">
-            Read the AgentSphere case study
-          </a>
-          <a class="link" href={agents.code}>
-            AgentSphere code
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <section class="scene portrait" aria-labelledby="pixvault">
-      <div class="wrap">
-        <div class="text">
-          <h2 id="pixvault">{pixvault.name}</h2>
-          <p class="lead">{pixvault.summary}</p>
-          <table>
-            <caption>Portraits that one recogniser, ArcFace, still matched</caption>
-            <thead>
-              <tr>
-                <th scope="col">Protection</th>
-                <th scope="col">Matched</th>
-              </tr>
-            </thead>
-            <tbody>
-              {matches.map(([strength, count]) => (
-                <tr>
-                  <th scope="row">{strength}</th>
-                  <td>
-                    <span class="dots" aria-hidden="true">
-                      {Array.from({ length: 5 }, (_, i) => (
-                        <i class:list={{ on: i < count }} />
-                      ))}
-                    </span>
-                    {count} of 5
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p class="small quiet">
-            Five portraits is a small sample, and the strongest settings leave marks people can see.
-          </p>
-          <div class="row">
-            <a class="link" href="/work/pixvault/">
-              Read the PixVault case study
-            </a>
-            <a class="link" href={pixvault.code}>
-              PixVault code
-            </a>
-          </div>
-        </div>
-        <Lines name="face" />
-      </div>
-    </section>
-  </div>
-
-  <section class="wrap plain" aria-labelledby="experience">
-    <h2 id="experience">Experience</h2>
-    <ol>
-      <li>
-        <h3>UBS</h3>
-        <p class="quiet">
-          AI Specialist Intern, Chief AI Office, Pune
-          <br />
-          August 2026 to February 2027
-        </p>
-        <p>
-          I work on knowledge graphs, search that cites its sources, and monitoring for AI applications.
-        </p>
-      </li>
-      <li>
-        <h3>Cubixso</h3>
-        <p class="quiet">
-          AI Engineer Intern, Hyderabad
-          <br />
-          February to July 2026
-        </p>
-        <p>
-          I built a voice agent that takes phone bookings in English and Indian languages. Timing each
-          stage of a call exposed four causes of slow replies, including a duplicate model call. I later
-          rebuilt the agent as <a href="/work/voice-agent/">open source</a>.
-        </p>
-      </li>
-    </ol>
-  </section>
-
-  <section class="wrap plain" aria-labelledby="about">
-    <h2 id="about">About</h2>
+  <section id="about" class="wrap plain" aria-labelledby="about-title">
+    <h2 id="about-title">About</h2>
     <div>
       <p class="lead">
-        I’m a final-year computer science student in Hyderabad. I like the part of engineering where you
-        trace a wrong answer, or a long silence on a call, back to one line of code.
+        I’m a final-year computer science student in Hyderabad. I like tracing a wrong answer or a long
+        silence on a call back to the line of code that caused it.
       </p>
       <ul>
         <li>
@@ -265,11 +47,14 @@ const matches = [
     </div>
   </section>
 
-  <section class="contact" aria-labelledby="contact">
+  <section id="contact" class="contact" aria-labelledby="contact-title">
     <Lines name="rest" />
     <div class="wrap">
-      <h2 id="contact">Hiring for 2027?</h2>
-      <p class="lead">Email is the quickest way to reach me.</p>
+      <h2 id="contact-title">Hiring for 2027?</h2>
+      <p class="lead">
+        I’m looking for graduate roles in software engineering and applied AI. Email is the quickest way
+        to reach me.
+      </p>
       <a class="email" href={`mailto:${links.email}`}>
         {links.email}
       </a>
@@ -289,290 +74,29 @@ const matches = [
 </Page>
 
 <style>
-  /* The first screen holds the name, the facts a recruiter needs and the résumé. */
-  .hero {
+  ul {
     display: grid;
-    grid-template-rows: auto 1fr auto;
-    min-height: calc(100svh - 4.6rem);
-    padding-bottom: clamp(1.5rem, 3vw, 3rem);
-    overflow: clip;
-  }
-
-  h1 {
-    font-size: var(--text-name);
-    font-stretch: 125%;
-    font-weight: 640;
-    letter-spacing: -0.032em;
-    line-height: 0.86;
-    margin-left: -0.045em;
-    padding-top: clamp(0.5rem, 1.5vw, 1.5rem);
-    white-space: nowrap;
-  }
-
-  .coil {
-    position: relative;
-    min-height: min(26vw, 24svh);
-  }
-
-  .coil :global(.lines) {
-    position: absolute;
-    inset: -8% 0 -2%;
-    width: auto;
-  }
-
-  .coil :global(img) {
-    width: 100%;
-    height: 100%;
-    object-fit: fill;
-  }
-
-  .intro {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    gap: 1.5rem clamp(2rem, 6vw, 7rem);
-    align-items: end;
-    position: relative;
-  }
-
-  .intro dl {
-    grid-row: span 2;
-    display: grid;
-  }
-
-  .intro dl div {
-    display: grid;
-    grid-template-columns: 8rem 1fr;
-    gap: 1rem;
-    padding-block: 0.6rem;
-    border-top: 1px solid var(--rule);
-  }
-
-  dt {
-    color: var(--quiet);
-  }
-
-  dd {
-    text-wrap: balance;
-  }
-
-  /* Project scenes */
-  .scene {
-    padding-block: var(--scene);
-    background: var(--paper);
-    color: var(--ink);
-    overflow: clip;
-  }
-
-  .scene h2,
-  .plain h2,
-  .contact h2 {
-    font-size: var(--text-title);
-    letter-spacing: -0.045em;
-    line-height: 0.95;
-  }
-
-  .top {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 1.25rem clamp(2rem, 5vw, 5rem);
-    align-items: end;
-  }
-
-  .scene > :global(.lines),
-  .lanes {
-    margin-block: clamp(2rem, 4vw, 4rem);
-  }
-
-  .facts {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    grid-template-rows: auto 1fr;
-    gap: 1rem clamp(2rem, 5vw, 5rem);
-  }
-
-  .facts > p {
-    max-width: 34em;
-  }
-
-  .facts > div:not(.go) {
-    grid-row: span 2;
-  }
-
-  .go {
-    align-self: start;
-  }
-
-  .number {
-    font-size: clamp(2.25rem, 4.6vw, 4.5rem);
-    font-stretch: 112%;
-    font-weight: 620;
-    letter-spacing: -0.045em;
-    line-height: 1;
-    color: var(--signal);
-    margin-bottom: 0.5rem;
-  }
-
-  .facts .small {
-    margin-top: 0.4rem;
-  }
-
-  .night {
-    padding-top: clamp(2rem, 5vw, 5rem);
-  }
-
-  .night .top {
-    margin-block: clamp(2rem, 4vw, 4rem);
-  }
-
-  .route {
-    position: relative;
-  }
-
-  /* The gap in the drawing runs from 50% to 64% of the width, at 76% of the height. */
-  .route p {
-    position: absolute;
-    left: 50.8%;
-    width: 12.5%;
-    top: 67%;
-    transform: translateY(-50%);
-    line-height: 1.35;
-    text-align: center;
-  }
-
-  .lanes {
-    position: relative;
-  }
-
-  .lanes ul {
-    position: absolute;
-    inset: 0;
+    gap: 1.2rem;
     list-style: none;
-  }
-
-  .lanes li {
-    position: absolute;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    padding: 0.2em 0.9em;
-    background: var(--paper);
-    border-radius: 2rem;
-    font-weight: 560;
-    font-size: var(--text-lead);
-  }
-
-  .lanes li:nth-child(1) {
-    top: 18.5%;
-  }
-
-  .lanes li:nth-child(2) {
-    top: 50%;
-  }
-
-  .lanes li:nth-child(3) {
-    top: 81.5%;
-  }
-
-  .portrait .wrap {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: clamp(2rem, 5vw, 5rem);
-    align-items: center;
-  }
-
-  .portrait :global(.lines) {
-    width: calc(100% + var(--gutter));
-  }
-
-  .text {
-    display: grid;
-    gap: 1.5rem;
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  caption {
-    padding-bottom: 0.6rem;
-    text-align: left;
-    font-weight: 560;
-  }
-
-  thead th {
-    font-size: var(--text-small);
-    font-weight: 400;
-    color: var(--quiet);
-  }
-
-  th,
-  td {
-    padding: 0.5rem 0;
-    border-bottom: 1px solid var(--rule);
-    text-align: left;
-    font-weight: 400;
-  }
-
-  .dots {
-    display: inline-flex;
-    gap: 0.3rem;
-    margin-right: 0.9rem;
-  }
-
-  .dots i {
-    width: 0.8rem;
-    height: 0.8rem;
-    border: 1.5px solid var(--signal);
-    border-radius: 50%;
-  }
-
-  .dots .on {
-    background: var(--signal);
-  }
-
-  /* Experience and about stay quiet. */
-  .plain {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 2rem clamp(2rem, 5vw, 5rem);
-    padding-block: clamp(3rem, 6vw, 6rem);
-    border-top: 1px solid var(--rule);
-  }
-
-  .plain h2 {
-    font-size: clamp(2rem, 4.4vw, 4rem);
-  }
-
-  .plain ol,
-  .plain ul {
-    display: grid;
-    gap: 2.5rem;
-    list-style: none;
-  }
-
-  .plain ul {
-    gap: 1.25rem;
     margin-top: 2rem;
+    color: var(--quiet);
   }
-
-  .plain h3 {
-    font-size: var(--text-heading);
-    margin-bottom: 0.5rem;
+  li {
+    border-top: 1px solid var(--rule);
+    padding-top: 1.2rem;
   }
-
-  .plain li p + p {
-    margin-top: 0.75rem;
-  }
-
-  .plain li {
-    max-width: 42em;
-  }
-
-  .plain strong {
+  strong {
     display: block;
-    font-weight: 600;
+    color: var(--ink);
+    font-weight: 560;
   }
-
+  h2 {
+    font-size: var(--text-title);
+  }
+  .contact .lead {
+    color: var(--quiet);
+    max-width: 35em;
+  }
   .contact {
     padding-block: clamp(2rem, 5vw, 5rem) var(--scene);
     overflow: clip;
@@ -599,50 +123,5 @@ const matches = [
 
   .email:hover {
     color: var(--press);
-  }
-
-  @media (max-width: 860px) {
-    .hero {
-      min-height: 0;
-    }
-
-    .intro,
-    .top,
-    .facts,
-    .portrait .wrap,
-    .plain {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .intro dl div {
-      grid-template-columns: 6.25rem 1fr;
-    }
-
-    .facts {
-      gap: 1.75rem;
-    }
-
-    .portrait :global(.lines) {
-      width: calc(100% + 2 * var(--gutter));
-      margin-inline: calc(-1 * var(--gutter));
-    }
-  }
-
-  @media (max-width: 640px) {
-    .coil :global(.lines) {
-      position: static;
-    }
-
-    .route p {
-      position: static;
-      width: auto;
-      transform: none;
-      margin-top: 0.5rem;
-      padding-inline: var(--gutter);
-    }
-
-    .lanes li {
-      font-size: var(--text-small);
-    }
   }
 </style>

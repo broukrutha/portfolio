@@ -1,30 +1,88 @@
 ---
 import { stills, type StillName } from '../lines/svg'
-
 interface Props {
   name: StillName
-  /** Load straight away. Only for the drawing at the top of a page. */
   first?: boolean
 }
-
 const { name, first = false } = Astro.props
 const wide = stills[name]
-const phone = stills[`${name}-s` as StillName]
+const phone = stills[(name + '-s') as StillName]
 ---
 
-<picture class="lines">
-  <source
-    media="(max-width: 640px)"
-    srcset={`/lines/${name}-s.svg`}
-    width={phone.width}
-    height={phone.height}
-  />
-  <img
-    src={`/lines/${name}.svg`}
-    width={wide.width}
-    height={wide.height}
-    alt=""
-    loading={first ? 'eager' : 'lazy'}
-    decoding="async"
-  />
-</picture>
+<div class:list={['lines', name]} aria-hidden="true">
+  <picture>
+    <source
+      media="(max-width: 640px)"
+      srcset={'/lines/' + name + '-s.svg'}
+      width={phone.width}
+      height={phone.height}
+    />
+    <img
+      src={'/lines/' + name + '.svg'}
+      width={wide.width}
+      height={wide.height}
+      alt=""
+      loading={first ? 'eager' : 'lazy'}
+      decoding="async"
+    />
+  </picture>
+  {name !== 'coil' && <canvas data-lines={wide.shape}></canvas>}
+</div>
+<script>
+  import { animateLines } from '../lines/animate'
+  document.querySelectorAll<HTMLCanvasElement>('canvas[data-lines]').forEach(animateLines)
+</script>
+<style>
+  .lines {
+    position: relative;
+    overflow: clip;
+    isolation: isolate;
+    background: radial-gradient(ellipse 74% 108% at 55% 100%, #103c69, transparent), #071325;
+  }
+  .coil {
+    background: none;
+  }
+  .route {
+    background: radial-gradient(ellipse 80% 145% at 12% 100%, #442408, transparent), #1e110a;
+  }
+  .lanes {
+    background: radial-gradient(ellipse 95% 160% at 87% 0%, #322a67, transparent), #100e22;
+  }
+  .face {
+    background: radial-gradient(ellipse 66% 108% at 58% 50%, #0e4149, transparent), #05171c;
+  }
+  .rest {
+    background: transparent;
+  }
+  picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    filter: brightness(2.25) saturate(0.62);
+  }
+  .face img {
+    object-fit: contain;
+    filter: hue-rotate(-50deg) brightness(2.35);
+  }
+  .route img {
+    filter: hue-rotate(164deg) saturate(1.5);
+  }
+  .lanes img {
+    filter: hue-rotate(30deg) brightness(2.2);
+  }
+  .drawn img {
+    visibility: hidden;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+</style>

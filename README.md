@@ -1,8 +1,8 @@
 # Broukrutha R
 
-My portfolio: who I am, and four projects with the decision, the measurement and the mistake behind each one.
+I’m an AI Specialist Intern at UBS. This portfolio shows how I approach retrieval, voice latency, reliable workflows and computer vision, with source code and small interactive examples.
 
-One bundle of blue lines runs through the whole site. It takes the shape of a caller's voice, a delivery route with a lost reply, three agents at work and a face. The build draws these shapes as still images. The site is complete without any motion, and motion is added on top of it.
+Start with the [Calling Agent Playground](https://broukrutha-voice-agent.vercel.app/#playground). Ask “What can you help me with?” by voice or text, then check the timing and sources under **Last turn**. Confirming an appointment creates a real booking. The portfolio only links to the agent. It never activates the microphone, sends a prompt or loads a third-party demo on its own.
 
 | Page | What it is about |
 | --- | --- |
@@ -12,7 +12,13 @@ One bundle of blue lines runs through the whole site. It takes the shape of a ca
 | `/work/agentsphere/` | [AgentSphere](https://github.com/broukrutha/AgentSphere): agents that keep working after the tab closes |
 | `/work/pixvault/` | [PixVault](https://github.com/broukrutha/PixVault): testing whether a changed portrait still matches |
 
-Every number comes from the project's own repository, and its limits stand next to it. The "try it" panels replay fixed results in the browser. They make no calls or bookings and need no keys.
+Project measurements include the test conditions and their limits. For example, the 82 of 83 result measures passage retrieval on local sample documents with ChromaDB. The public demo uses a different search backend. The case study panels replay fixed examples in the browser and require no credentials.
+
+## Motion and navigation
+
+Drag the opening shape or rotate it with the arrow keys. Use the shape control to move between Knot, Orbit and Signal. The pause button and Space while focused on the shape toggle motion. The page follows the system preference for reduced motion and uses native scrolling.
+
+WebGL 2 renders the sculpture with a Canvas 2D fallback. Each project illustration follows its own curve and only animates in view. With JavaScript disabled the build serves SVG drawings and shows all UBS panels and case study outcomes.
 
 ## Run it
 
@@ -31,10 +37,13 @@ npx playwright install chromium
 npm test
 ```
 
-The build checks the types and writes a static site to `dist/`. The tests run against that build, so build first. They cover the first screen at five sizes, every page at nine widths, links, the "try it" panels, keyboard use, a visit without JavaScript and automated accessibility checks. Set `CHROMIUM_PATH` to use a Chromium you already have.
+The build checks the types and writes a static site to `dist/`. The tests run against that build, so build first. They cover the first screen at five sizes, every page at nine widths, demo destinations, the UBS panels, keyboard and mobile navigation, motion controls, graphics fallbacks, a visit without JavaScript and automated accessibility checks. Set `CHROMIUM_PATH` to use a Chromium you already have.
 
 ## Where things are
 
+- `src/components/Hero.astro`, `Work.astro` and `Experience.astro` contain the homepage sections.
+- `src/motion/` contains the GSAP entrance, WebGL surface, star trails, motion controls and navigation.
+- `src/lines/animate.ts` controls the illustrated case study covers.
 - `src/lines/shapes.ts` holds the line shapes. Each is a function from a line, a position along it and a time to a point, so any shape can turn into any other.
 - `src/lines/svg.ts` draws the shapes as SVG files during the build, with a lighter version for phones.
 - `src/data/projects.ts` lists the projects and contact links.
@@ -43,4 +52,4 @@ The build checks the types and writes a static site to `dist/`. The tests run ag
 
 ## Credits
 
-Built with [Astro](https://astro.build). The typeface is a smaller copy of [Mona Sans](https://github.com/github/mona-sans) under the SIL Open Font License; see [`src/fonts`](src/fonts). The face comes from PixVault's engraved face, which was built from [MediaPipe's](https://github.com/google-ai-edge/mediapipe) generic face model (Apache 2.0). The portrait in the PixVault screenshot is a public-domain NASA photo.
+Built with [Astro](https://astro.build) and [GSAP](https://gsap.com). The typeface is a smaller copy of [Mona Sans](https://github.com/github/mona-sans) under the SIL Open Font License. See [`src/fonts`](src/fonts). The face comes from PixVault's engraved face, which was built from [MediaPipe's](https://github.com/google-ai-edge/mediapipe) generic face model (Apache 2.0). The portrait in the PixVault screenshot is a public-domain NASA photo.

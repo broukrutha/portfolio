@@ -7,7 +7,7 @@ export interface Project {
   summary: string
   still: StillName
   code: string
-  /** A public demo that has been tried from start to finish. */
+  /** The public entry point. Never include access tokens in these URLs. */
   demo?: string
   builtWith: string[]
 }
@@ -20,16 +20,17 @@ export const projects: Project[] = [
     slug: 'voice-agent',
     name: 'AI Calling Agent',
     summary:
-      'A phone agent that answers questions from your own documents and books appointments, in English and Indian languages.',
+      'A multilingual voice agent that answers questions from documents and books appointments after confirmation.',
     still: 'voice',
     code: github + 'Ai-Calling-Agent',
+    demo: 'https://broukrutha-voice-agent.vercel.app/#playground',
     builtWith: ['Python', 'FastAPI', 'LiveKit', 'ChromaDB'],
   },
   {
     slug: 'relay',
     name: 'Relay',
     summary:
-      'A chat assistant for missed deliveries. It agrees a new time with the customer, books it with the courier and keeps the proof.',
+      'A missed-delivery assistant that agrees on a new time, books it with the courier and records the customer’s consent.',
     still: 'route',
     code: github + 'relay-ndr',
     demo: 'https://relay-ndr.vercel.app/desk',
@@ -39,7 +40,7 @@ export const projects: Project[] = [
     slug: 'agentsphere',
     name: 'AgentSphere',
     summary:
-      'A workspace where a team of AI agents splits up a task, works side by side and merges the results into files.',
+      'A workspace where AI agents split up a task, work in parallel and ask for approval before changing data.',
     still: 'lanes',
     code: github + 'AgentSphere',
     builtWith: ['LangGraph', 'FastAPI', 'PostgreSQL', 'Next.js'],
@@ -48,7 +49,7 @@ export const projects: Project[] = [
     slug: 'pixvault',
     name: 'PixVault',
     summary:
-      'An app that changes a portrait slightly so face recognisers stop matching it, then checks whether that worked.',
+      'A computer vision experiment that tests how small changes to a portrait affect face matching after JPEG compression.',
     still: 'face',
     code: github + 'PixVault',
     builtWith: ['Python', 'PyTorch', 'OpenCV'],

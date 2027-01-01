@@ -1,4 +1,5 @@
 ---
+import Arrow from '../components/Arrow.astro'
 import Lines from '../components/Lines.astro'
 import { nextProject, project, type Project } from '../data/projects'
 import Page from './Page.astro'
@@ -20,16 +21,21 @@ const next = nextProject(slug)
       <div>
         <p class="lead">{summary}</p>
         <p class="quiet">Built with {builtWith.join(', ')}.</p>
-        <div class="row">
+        <div class="row links">
           {demo && (
-            <a class="link" href={demo}>
-              Try the live demo
+            <a class="button" href={demo} target="_blank" rel="noopener noreferrer">
+              Try the live demo <Arrow />
             </a>
           )}
           <a class="link" href={code}>
             Code on GitHub
           </a>
         </div>
+        {slug === 'voice-agent' && (
+          <p class="small quiet">
+            Try voice or text without signing in. Confirming an appointment makes a real booking.
+          </p>
+        )}
       </div>
     </header>
     <div class:list={['drawing', slug, { night: still === 'route' }]}>
@@ -56,6 +62,14 @@ const next = nextProject(slug)
     padding-block: clamp(2rem, 6vw, 6rem) clamp(2rem, 4vw, 4rem);
   }
 
+  .links {
+    font-size: 0.93em;
+    gap: 0.6rem 1.4rem;
+  }
+  .links a {
+    white-space: nowrap;
+    gap: 0.55rem;
+  }
   header > div {
     display: grid;
     gap: 0.75rem;
@@ -63,20 +77,22 @@ const next = nextProject(slug)
 
   h1 {
     font-size: var(--text-title);
+    overflow-wrap: anywhere;
     letter-spacing: -0.045em;
     line-height: 0.95;
   }
 
   .drawing {
+    overflow: clip;
     background: var(--paper);
   }
 
   .drawing.night {
-    padding-block: clamp(1.5rem, 4vw, 4rem);
+    padding-block: 0;
   }
 
   .drawing.pixvault :global(.lines) {
-    width: min(100%, 46rem);
+    width: min(100%, 36rem);
     margin-inline: auto;
   }
 
@@ -185,8 +201,9 @@ const next = nextProject(slug)
 
   .name {
     font-size: var(--text-title);
-    font-stretch: 112%;
-    font-weight: 620;
+    overflow-wrap: anywhere;
+    font-stretch: 100%;
+    font-weight: 530;
     letter-spacing: -0.045em;
     line-height: 1;
     color: var(--signal);

@@ -227,6 +227,11 @@ test.describe('without JavaScript', () => {
   test('everything can be read', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(
+      page.getByRole('article', { name: 'UBS' }).getByRole('heading', { level: 4 }),
+    ).toHaveCount(3)
+    await expect(page.getByRole('link', { name: 'Live voice demo' })).toBeVisible()
+    await expect(page.locator('.still img')).toBeVisible()
     await page.goto('/work/relay/')
     for (const result of ['Booked', 'Not booked yet', 'Silent from now on'])
       await expect(page.locator('.result', { hasText: new RegExp(`^${result}$`) })).toBeVisible()
@@ -239,4 +244,108 @@ test('an unknown address shows a way home', async ({ page }) => {
   expect(response!.status()).toBe(404)
   await page.getByRole('link', { name: 'Go to the home page' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Broukrutha R')
+})
+
+test('the three Calling Agent links open the public Playground only on request', async ({ page }) => {
+  const demo = 'https://broukrutha-voice-agent.vercel.app/#playground'
+  const requests: string[] = []
+  page.on('request', (req) => {
+    if (req.url().startsWith(new URL(demo).origin)) requests.push(req.url())
+  })
+  for (const [path, labels] of [
+    ['/', ['Live voice demo', 'Calling agent live demo']],
+    ['/work/voice-agent/', ['Try the live demo']],
+  ] as const) {
+    await page.goto(path)
+    for (const name of labels) {
+      const link = page.getByRole('link', { name, exact: true })
+      await expect(link).toHaveAttribute('href', demo)
+      await expect(link).toHaveAttribute('target', '_blank')
+      await expect(link).toHaveAttribute('rel', /noopener/)
+    }
+    await expect(page.getByText(/What can you help me with/)).toBeVisible()
+    await expect(page.getByText(/real booking/)).toBeVisible()
+  }
+  expect(requests).toEqual([])
+})
+
+test('UBS panels explain each contribution and work from the keyboard', async ({ page }) => {
+  await page.goto('/#experience')
+  const ubs = page.getByRole('article', { name: 'UBS' })
+  for (const [topic, detail] of [
+    ['Knowledge graph', 'Neo4j'],
+    ['GraphRAG', 'Reflection Engine'],
+    ['Observability', 'OpenTelemetry'],
+  ] as const) {
+    const button = ubs.getByRole('button', { name: topic })
+    await button.focus()
+    await page.keyboard.press('Enter')
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await expect(ubs.getByRole('heading', { level: 4 })).toHaveCount(1)
+    await expect(ubs.getByText(new RegExp(detail)).last()).toBeVisible()
+  }
+})
+
+test('mobile navigation supports Escape and a jump to experience', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const button = page.getByRole('button', { name: 'Open menu' })
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('link', { name: 'Work', exact: true })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(button).toBeFocused()
+  await button.click()
+  await page.getByRole('link', { name: 'Experience', exact: true }).click()
+  await expect(page).toHaveURL('/#experience')
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('heading', { name: 'UBS' })).toBeInViewport()
+})
+
+test('reduced motion starts paused, supports manual shapes and responds to the keyboard', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const play = page.getByRole('button', { name: 'Play animation' })
+  const next = page.getByRole('button', { name: /Show next shape/ })
+  await expect(play).toBeVisible()
+  for (const name of ['Orbit', 'Signal', 'Knot']) {
+    await next.click()
+    await expect(next).toContainText(name)
+    await expect(play).toBeVisible()
+  }
+  await page.locator('#knot').focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('button', { name: 'Pause animation' })).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(play).toBeVisible()
+})
+
+test('without WebGL the interactive illustration still renders', async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      value: function (type: string, ...args: unknown[]) {
+        return type === 'webgl2' ? null : Reflect.apply(getContext, this, [type, ...args])
+      },
+    })
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const canvas = page.locator('#knot')
+  await expect(canvas).toBeVisible()
+  const isPainted = () =>
+    canvas.evaluate((el: HTMLCanvasElement) =>
+      el
+        .getContext('2d')!
+        .getImageData(0, 0, el.width, el.height)
+        .data.some((v) => v > 0),
+    )
+  await expect.poll(isPainted).toBe(true)
+  await page.getByRole('button', { name: /Show next shape/ }).click()
+  await expect(page.locator('#figure')).toHaveText(/Orbit/)
+  expect(await isPainted()).toBe(true)
 })

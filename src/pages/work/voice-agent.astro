@@ -11,6 +11,20 @@ const found = [79, 80, 82]
   description="How a phone agent finds the right passage for 82 of 83 test questions without keeping the caller waiting."
 >
   <section class="part">
+    <h2>Try the agent</h2>
+    <div>
+      <p class="lead">Ask “What can you help me with?” in the live Playground.</p>
+      <p>
+        Try a follow-up in Telugu or Hindi. Check the “Last turn” panel to see how long the reply took
+        and which sources the agent used.
+      </p>
+      <p class="small quiet">
+        The hosted demo searches with BM25 and term-frequency cosine similarity. The results below come
+        from the local ChromaDB setup on sample documents. They measure passage retrieval.
+      </p>
+    </div>
+  </section>
+  <section class="part">
     <h2>The problem</h2>
     <div>
       <p class="lead">
@@ -18,8 +32,8 @@ const found = [79, 80, 82]
         keyword search then misses the very page that explains it.
       </p>
       <p>
-        On a phone call there is a second problem: silence. Any fix that asks a language model for help
-        before each search adds a pause the caller can hear.
+        Silence is a second problem on a phone call. Any fix that asks a language model for help before
+        each search adds a pause the caller can hear.
       </p>
       <p>
         I first built a voice agent like this during my internship at Cubixso. This is the open-source
@@ -103,7 +117,8 @@ const found = [79, 80, 82]
           {
             label: 'Keywords and meaning',
             result: '79 of 83 found',
-            detail: 'The starting point: both searches combined. Four questions miss their passage.',
+            detail:
+              'Combining keyword and semantic search leaves four questions without a supporting passage.',
           },
           {
             label: 'Letters joined',
