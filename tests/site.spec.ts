@@ -87,13 +87,19 @@ for (const path of pages) {
         await page.setViewportSize({ width, height: 800 })
         await page.goto(path)
         await page.evaluate(() => document.fonts.ready)
-        const { violations } = await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
-          .analyze()
-        expect(
-          violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target.join(' '))]),
-          `at ${width}px`,
-        ).toEqual([])
+        // Text fades in for a moment after loading, so a check in that moment reads the wrong color.
+        // Only the settled page counts: a problem that stays still fails.
+        await expect
+          .poll(
+            async () => {
+              const { violations } = await new AxeBuilder({ page })
+                .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+                .analyze()
+              return violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target.join(' '))])
+            },
+            { message: `at ${width}px`, timeout: 6_000 },
+          )
+          .toEqual([])
       }
     })
 
@@ -411,19 +417,31 @@ test('AgentSphere tasks stay centered over their own lanes across viewport sizes
     await expect(tasks).toHaveText(['Research', 'Design', 'Code'])
     for (const width of [320, 390, 709, 980, 1440]) {
       await page.setViewportSize({ width, height: 900 })
-      const diagram = await list.boundingBox()
-      expect(diagram!.height).toBeGreaterThan(100)
-      const centers = [0.1898, 0.5, 0.8102]
-      for (const [index, ratio] of centers.entries()) {
-        const task = tasks.nth(index)
-        await expect(task).toBeVisible()
-        const rect = await task.boundingBox()
-        expect(Math.abs(rect!.x + rect!.width / 2 - (diagram!.x + diagram!.width / 2))).toBeLessThan(1)
-        expect(
-          Math.abs(rect!.y + rect!.height / 2 - (diagram!.y + diagram!.height * ratio)),
-        ).toBeLessThan(1)
-        expect(rect!.height).toBeLessThan(diagram!.height * 0.3)
-      }
+      for (const task of await tasks.all()) await expect(task).toBeVisible()
+      // The page can move for one frame after a resize, so every position is read at the same moment.
+      await expect(async () => {
+        const { height, labels } = await list.evaluate((el) => {
+          const box = el.getBoundingClientRect()
+          return {
+            height: box.height,
+            labels: Array.from(el.children, (li) => {
+              const rect = li.getBoundingClientRect()
+              return {
+                aside: rect.x + rect.width / 2 - (box.x + box.width / 2),
+                down: rect.y + rect.height / 2 - box.y,
+                height: rect.height,
+              }
+            }),
+          }
+        })
+        expect(height).toBeGreaterThan(100)
+        const centers = [0.1898, 0.5, 0.8102]
+        for (const [index, label] of labels.entries()) {
+          expect(Math.abs(label.aside)).toBeLessThan(1)
+          expect(Math.abs(label.down - height * centers[index]!)).toBeLessThan(1)
+          expect(label.height).toBeLessThan(height * 0.3)
+        }
+      }).toPass({ timeout: 3_000 })
     }
   }
 })
