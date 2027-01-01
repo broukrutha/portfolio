@@ -1,4 +1,6 @@
 ---
+import { Image } from 'astro:assets'
+import voiceConsole from '../../assets/voice-console.jpg'
 import Replay from '../../components/Replay.astro'
 import Case from '../../layouts/Case.astro'
 
@@ -103,6 +105,17 @@ const found = [79, 80, 82]
         Single letters are joined back together before every search, so “E M I” becomes “EMI”. A search
         takes about 5 ms (median) on the sample documents.
       </p>
+      <figure>
+        <Image
+          src={voiceConsole}
+          alt="The console after one typed question. The answer names its source, and a panel splits the 463 millisecond turn into 3 for the search and 422 for the model."
+          widths={[640, 1100, 1600, 2400]}
+          sizes="(max-width: 860px) 92vw, 62vw"
+        />
+        <figcaption class="small quiet">
+          The live console. Each answer shows its source and the time each step took.
+        </figcaption>
+      </figure>
     </div>
   </section>
 

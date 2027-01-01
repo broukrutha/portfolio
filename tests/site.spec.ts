@@ -87,13 +87,19 @@ for (const path of pages) {
         await page.setViewportSize({ width, height: 800 })
         await page.goto(path)
         await page.evaluate(() => document.fonts.ready)
-        const { violations } = await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
-          .analyze()
-        expect(
-          violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target.join(' '))]),
-          `at ${width}px`,
-        ).toEqual([])
+        // Text fades in for a moment after loading, so a check in that moment reads the wrong color.
+        // Only the settled page counts: a problem that stays still fails.
+        await expect
+          .poll(
+            async () => {
+              const { violations } = await new AxeBuilder({ page })
+                .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+                .analyze()
+              return violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target.join(' '))])
+            },
+            { message: `at ${width}px`, timeout: 6_000 },
+          )
+          .toEqual([])
       }
     })
 
@@ -135,6 +141,39 @@ test('Relay links to its live demo from the home page and the case study', async
       'href',
       'https://relay-ndr.vercel.app/desk',
     )
+  }
+})
+
+test('the school session shows its photos and links to the post', async ({ page }) => {
+  await page.goto('/')
+  const session = page.getByRole('region', { name: 'An AI session for school teachers' })
+  for (const name of [/classroom full of smiling teachers/, /blackboard/, /microphone/]) {
+    const photo = session.getByRole('img', { name })
+    await photo.scrollIntoViewIfNeeded()
+    await expect
+      .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(300)
+    // The opening movement ends with the whole photo on show.
+    await expect(photo).toHaveCSS('clip-path', 'none')
+  }
+  await expect(session.getByRole('link')).toHaveAttribute(
+    'href',
+    /linkedin\.com\/posts\/broukrutha-ranga_/,
+  )
+})
+
+test('each project scene shows its real screen', async ({ page }) => {
+  await page.goto('/')
+  for (const name of [
+    /voice agent’s console/,
+    /Relay’s operations desk/,
+    /AgentSphere’s start screen/,
+  ]) {
+    const screen = page.getByRole('img', { name })
+    await screen.scrollIntoViewIfNeeded()
+    await expect
+      .poll(() => screen.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(300)
   }
 })
 
@@ -378,19 +417,31 @@ test('AgentSphere tasks stay centered over their own lanes across viewport sizes
     await expect(tasks).toHaveText(['Research', 'Design', 'Code'])
     for (const width of [320, 390, 709, 980, 1440]) {
       await page.setViewportSize({ width, height: 900 })
-      const diagram = await list.boundingBox()
-      expect(diagram!.height).toBeGreaterThan(100)
-      const centers = [0.1898, 0.5, 0.8102]
-      for (const [index, ratio] of centers.entries()) {
-        const task = tasks.nth(index)
-        await expect(task).toBeVisible()
-        const rect = await task.boundingBox()
-        expect(Math.abs(rect!.x + rect!.width / 2 - (diagram!.x + diagram!.width / 2))).toBeLessThan(1)
-        expect(
-          Math.abs(rect!.y + rect!.height / 2 - (diagram!.y + diagram!.height * ratio)),
-        ).toBeLessThan(1)
-        expect(rect!.height).toBeLessThan(diagram!.height * 0.3)
-      }
+      for (const task of await tasks.all()) await expect(task).toBeVisible()
+      // The page can move for one frame after a resize, so every position is read at the same moment.
+      await expect(async () => {
+        const { height, labels } = await list.evaluate((el) => {
+          const box = el.getBoundingClientRect()
+          return {
+            height: box.height,
+            labels: Array.from(el.children, (li) => {
+              const rect = li.getBoundingClientRect()
+              return {
+                aside: rect.x + rect.width / 2 - (box.x + box.width / 2),
+                down: rect.y + rect.height / 2 - box.y,
+                height: rect.height,
+              }
+            }),
+          }
+        })
+        expect(height).toBeGreaterThan(100)
+        const centers = [0.1898, 0.5, 0.8102]
+        for (const [index, label] of labels.entries()) {
+          expect(Math.abs(label.aside)).toBeLessThan(1)
+          expect(Math.abs(label.down - height * centers[index]!)).toBeLessThan(1)
+          expect(label.height).toBeLessThan(height * 0.3)
+        }
+      }).toPass({ timeout: 3_000 })
     }
   }
 })

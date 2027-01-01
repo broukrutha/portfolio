@@ -66,5 +66,7 @@ export const links = {
   email: 'rangabroukrutha@gmail.com',
   github: 'https://github.com/broukrutha',
   linkedin: 'https://www.linkedin.com/in/broukrutha-ranga-653578282/',
+  session:
+    'https://www.linkedin.com/posts/broukrutha-ranga_artificialintelligence-aiineducation-edtech-activity-7473610390380269569-_gTO',
   resume: '/Broukrutha-R-Resume.pdf',
 }
