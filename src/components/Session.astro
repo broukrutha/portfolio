@@ -23,38 +23,33 @@ import { links } from '../data/projects'
       </a>
     </div>
   </div>
-  <div class="photos">
-    <Image
-      src={room}
-      alt="A selfie with the speakers in front and a classroom full of smiling teachers behind them, many with their thumbs up."
-      widths={[480, 800]}
-      sizes="(max-width: 910px) 92vw, 54vw"
-      data-reveal
-    />
-    <Image
-      src={board}
-      alt="A speaker explains the letters C R I S P E on a blackboard dated 11 June 2026. Next to the first letter it says Context."
-      widths={[480, 1080]}
-      sizes="(max-width: 910px) 46vw, 38vw"
-      data-reveal
-    />
-    <Image
-      src={speakers}
-      alt="Two of the speakers at the front of the room, one behind a laptop and one talking into a microphone."
-      widths={[480, 1080]}
-      sizes="(max-width: 910px) 46vw, 38vw"
-      data-reveal
-    />
+  <div class="photos" data-depth="photos">
+    <div class="turn">
+      <Image
+        src={room}
+        alt="A selfie with the speakers in front and a classroom full of smiling teachers behind them, many with their thumbs up."
+        widths={[480, 800]}
+        sizes="(max-width: 910px) 92vw, 54vw"
+      />
+      <Image
+        src={board}
+        alt="A speaker explains the letters C R I S P E on a blackboard dated 11 June 2026. Next to the first letter it says Context."
+        widths={[480, 1080]}
+        sizes="(max-width: 910px) 46vw, 38vw"
+      />
+      <Image
+        src={speakers}
+        alt="Two of the speakers at the front of the room, one behind a laptop and one talking into a microphone."
+        widths={[480, 1080]}
+        sizes="(max-width: 910px) 46vw, 38vw"
+      />
+    </div>
   </div>
 </section>
 
-<script>
-  import { reveal } from '../motion/reveal'
-  reveal(document.querySelectorAll<HTMLElement>('[data-reveal]'))
-</script>
-
 <style>
   .session {
+    overflow: clip;
     padding-block: clamp(3.5rem, 7.5vw, 8rem);
     border-top: 1px solid var(--rule);
   }
@@ -76,11 +71,15 @@ import { links } from '../data/projects'
   }
 
   .photos {
+    margin-top: clamp(2rem, 4vw, 4rem);
+  }
+
+  .turn {
     display: grid;
+    transform: rotateX(calc(var(--lean-x, 0) * 0.5deg)) rotateY(calc(var(--lean-y, 0) * 0.5deg));
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     grid-template-rows: repeat(2, minmax(0, 1fr));
     gap: clamp(0.5rem, 1vw, 1rem);
-    margin-top: clamp(2rem, 4vw, 4rem);
   }
 
   .photos img {
@@ -102,7 +101,7 @@ import { links } from '../data/projects'
       gap: 1.5rem;
     }
 
-    .photos {
+    .turn {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-rows: auto;
     }

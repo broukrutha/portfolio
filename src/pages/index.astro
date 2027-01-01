@@ -22,14 +22,15 @@ import Page from '../layouts/Page.astro'
   <section id="about" class="wrap plain about" aria-labelledby="about-title">
     <div class="side">
       <h2 id="about-title">About</h2>
-      <figure>
-        <Image
-          src={trophy}
-          alt="A hand holds up the wooden runner-up trophy of the NOVUS 24-hour hackathon in front of Malla Reddy University."
-          widths={[400, 800]}
-          sizes="(max-width: 910px) 60vw, 24vw"
-          data-reveal
-        />
+      <figure data-depth="trophy">
+        <div class="turn">
+          <Image
+            src={trophy}
+            alt="A hand holds up the wooden runner-up trophy of the NOVUS 24-hour hackathon in front of Malla Reddy University."
+            widths={[400, 800]}
+            sizes="(max-width: 910px) 60vw, 24vw"
+          />
+        </div>
         <figcaption class="small">The NOVUS trophy, for the first PixVault.</figcaption>
       </figure>
     </div>

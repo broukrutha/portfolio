@@ -16,9 +16,11 @@ Project measurements include the test conditions and their limits. For example, 
 
 ## Motion and navigation
 
-Drag the opening shape or rotate it with the arrow keys. Use the shape control to move between Knot, Orbit and Signal. The pause button and Space while focused on the shape toggle motion. The page follows the system preference for reduced motion and uses native scrolling.
+Scroll, and the opening knot unties into a caller's voice that leads to the first project. You can also drag the knot, rotate it with the arrow keys or change it between Knot, Orbit and Signal. The project drawings are 3D surfaces that turn towards the pointer, the line above the contact details can be plucked, and screens and photos turn to face you as they arrive.
 
-WebGL 2 renders the sculpture with a Canvas 2D fallback. Each project illustration follows its own curve and only animates in view. With JavaScript disabled the build serves SVG drawings and shows all UBS panels and case study outcomes.
+The round button in the corner pauses everything on every page, and so does Space while the knot has focus. The page follows the system preference for reduced motion and uses native scrolling.
+
+WebGL 2 draws the knot and the project surfaces, with a Canvas 2D fallback. Nothing is drawn while it is out of view, and devices without a graphics chip get a lighter version. The graph in the UBS panels illustrates the idea and holds no real data. With JavaScript disabled the build serves SVG drawings and shows all UBS panels and case study outcomes.
 
 ## Run it
 
@@ -37,13 +39,13 @@ npx playwright install chromium
 npm test
 ```
 
-The build checks the types and writes a static site to `dist/`. The tests run against that build, so build first. They cover the first screen at five sizes, every page at nine widths, demo destinations, the UBS panels, keyboard and mobile navigation, motion controls, graphics fallbacks, a visit without JavaScript and automated accessibility checks. Set `CHROMIUM_PATH` to use a Chromium you already have.
+The build checks the types and writes a static site to `dist/`. The tests run against that build, so build first. They cover the first screen at five sizes, every page at nine widths, demo destinations, the UBS panels, keyboard and mobile navigation, the motion and its controls, graphics fallbacks, a visit without JavaScript and automated accessibility checks. Set `CHROMIUM_PATH` to use a Chromium you already have.
 
 ## Where things are
 
 - `src/components/Hero.astro`, `Work.astro`, `Experience.astro` and `Session.astro` contain the homepage sections.
-- `src/motion/` contains the GSAP entrance, WebGL surface, star trails, motion controls and navigation.
-- `src/lines/animate.ts` controls the illustrated case study covers.
+- `src/motion/` contains the knot (`sculpture.ts`, `ribbon.ts`), the star trails, the screens in space (`depth.ts`), headlines and results (`type.ts`), the UBS graph (`graph.ts`), the pause switch and the navigation.
+- `src/lines/surface.ts` draws the project illustrations as 3D surfaces. `src/lines/animate.ts` is the 2D version for devices without WebGL 2.
 - `src/lines/shapes.ts` holds the line shapes. Each is a function from a line, a position along it and a time to a point, so any shape can turn into any other.
 - `src/lines/svg.ts` draws the shapes as SVG files during the build, with a lighter version for phones.
 - `src/data/projects.ts` lists the projects and contact links.

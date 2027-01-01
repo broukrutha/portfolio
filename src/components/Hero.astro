@@ -7,69 +7,67 @@ const demo = project('voice-agent').demo!
 ---
 
 <section class="hero" aria-labelledby="name">
-  <canvas class="sky" aria-hidden="true"></canvas>
-  <div class="wrap stage">
-    <div class="intro">
-      <a class="role" href="#experience">
-        <span aria-hidden="true"></span>AI Specialist Intern at UBS
-      </a>
-      <h1 id="name">Broukrutha R</h1>
-      <p class="pitch">
-        I build knowledge graphs for banking regulations and open-source AI tools, including a
-        multilingual calling agent.
-      </p>
-      <div class="row actions">
-        <a class="button" href={links.resume}>
-          Résumé (PDF) <Arrow />
+  <div class="pin">
+    <canvas class="sky" aria-hidden="true"></canvas>
+    <div class="wrap stage">
+      <div class="intro">
+        <a class="role" href="#experience">
+          <span aria-hidden="true"></span>AI Specialist Intern at UBS
         </a>
-        <a class="demo" href={demo} target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M2 10v4m5-9v14m5-17v20m5-16v12m5-8v4" />
-          </svg>
-          Live voice demo <Arrow />
-        </a>
-      </div>
-    </div>
-    <figure class="kinetic" aria-label="Interactive light sculpture">
-      <div class="still">
-        <Lines name="coil" first />
-      </div>
-      <canvas
-        id="knot"
-        width="680"
-        height="680"
-        role="img"
-        aria-label="A rotating ribbon of light. Drag or use the arrow keys to rotate. Press Space to pause."
-        tabindex="0"
-      ></canvas>
-      <figcaption>
-        <button class="motion" type="button" aria-label="Pause animation" title="Pause animation">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M5.5 3v10m5-10v10" />
-          </svg>
-        </button>
-        <button class="cycle" type="button" title="Show next shape">
-          <span class="sr-only">Show next shape. </span>
-          <span id="figure" aria-live="polite">
-            01 / Knot
-          </span>
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="m8 5 5 5-5 5" />
-          </svg>
-        </button>
-      </figcaption>
-    </figure>
-    <div class="grad">
-      <a class="down" href="#work" aria-label="See the work">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 3v18m-8-8 8 8 8-8" />
-        </svg>
-      </a>
-      <div>
-        <p>
-          May 2027 <span aria-hidden="true">·</span> B.Tech in Computer Science (AI)
+        <h1 id="name">Broukrutha R</h1>
+        <p class="pitch">
+          I build knowledge graphs for banking regulations and open-source AI tools, including a
+          multilingual calling agent.
         </p>
-        <p class="quiet">Seeking 2027 graduate roles in software engineering and applied AI</p>
+        <div class="row actions">
+          <a class="button" href={links.resume}>
+            Résumé (PDF) <Arrow />
+          </a>
+          <a class="demo" href={demo} target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 10v4m5-9v14m5-17v20m5-16v12m5-8v4" />
+            </svg>
+            Live voice demo <Arrow />
+          </a>
+        </div>
+      </div>
+      <figure class="kinetic" aria-label="Interactive light sculpture">
+        <div class="spot"></div>
+        <div class="still">
+          <Lines name="coil" first />
+        </div>
+        <canvas
+          id="knot"
+          width="680"
+          height="680"
+          role="img"
+          aria-label="A rotating ribbon of light. Drag or use the arrow keys to rotate. Press Space to pause."
+          tabindex="0"
+        ></canvas>
+        <figcaption>
+          <button class="cycle" type="button" title="Show next shape">
+            <span class="sr-only">Show next shape. </span>
+            <span id="figure" aria-live="polite">
+              01 / Knot
+            </span>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="m8 5 5 5-5 5" />
+            </svg>
+          </button>
+        </figcaption>
+      </figure>
+      <div class="grad">
+        <a class="down" href="#work" aria-label="See the work">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v18m-8-8 8 8 8-8" />
+          </svg>
+        </a>
+        <div>
+          <p>
+            May 2027 <span aria-hidden="true">·</span> B.Tech in Computer Science (AI)
+          </p>
+          <p class="quiet">Seeking 2027 graduate roles in software engineering and applied AI</p>
+        </div>
       </div>
     </div>
   </div>
@@ -88,6 +86,26 @@ const demo = project('voice-agent').demo!
     overflow: clip;
     isolation: isolate;
     margin-top: calc(-1 * var(--header));
+  }
+  /* The first screen stays while the knot unties, then scrolls away as a voice. */
+  .journey {
+    height: calc(100svh + 105svh);
+  }
+  .journey .pin {
+    position: sticky;
+    top: 0;
+  }
+  .pin {
+    position: relative;
+  }
+  .opened .intro,
+  .opened figcaption,
+  .opened .grad {
+    visibility: hidden;
+  }
+  .journey figcaption,
+  .journey .grad {
+    opacity: var(--fade, 1);
   }
   .stage {
     display: grid;
@@ -202,7 +220,6 @@ const demo = project('voice-agent').demo!
   .demo:hover,
   .role:hover,
   .cycle:hover,
-  .motion:hover,
   .down:hover {
     color: var(--signal);
   }
@@ -216,6 +233,7 @@ const demo = project('voice-agent').demo!
     stroke-linejoin: round;
   }
   #knot,
+  .spot,
   .still {
     display: block;
     position: absolute;
@@ -229,6 +247,17 @@ const demo = project('voice-agent').demo!
     cursor: grab;
     scale: var(--zoom, 1);
     opacity: var(--light, 1);
+  }
+  .spot {
+    pointer-events: none;
+    top: 49%;
+    scale: 1;
+  }
+  .gl #knot {
+    translate: none;
+    scale: none;
+    opacity: 1;
+    aspect-ratio: auto;
   }
   #knot:active {
     cursor: grabbing;
@@ -266,7 +295,7 @@ const demo = project('voice-agent').demo!
   }
   .kinetic figcaption {
     gap: 0.85rem;
-    right: var(--gutter);
+    right: calc(var(--gutter) + 0.5rem);
     font:
       0.73rem ui-monospace,
       monospace;
@@ -276,7 +305,6 @@ const demo = project('voice-agent').demo!
     z-index: 2;
   }
   .cycle,
-  .motion,
   .down {
     display: inline-flex;
     align-items: center;
@@ -292,14 +320,10 @@ const demo = project('voice-agent').demo!
     text-transform: inherit;
     min-height: 2.5rem;
   }
-  .down,
-  .motion {
+  .down {
     border: 1px solid var(--rule);
     width: 2.5rem;
     border-radius: 50%;
-  }
-  .motion svg {
-    width: 0.83rem;
   }
   .grad {
     left: var(--gutter);
@@ -371,6 +395,7 @@ const demo = project('voice-agent').demo!
       width: 100%;
     }
     #knot,
+    .spot,
     .still {
       width: min(94vw, 44svh);
       top: 47%;
@@ -382,11 +407,6 @@ const demo = project('voice-agent').demo!
       gap: 0.55rem;
       font-size: 0.65rem;
       color: var(--ink);
-    }
-    .motion {
-      width: 2.1rem;
-      min-height: 2.1rem;
-      background: var(--paper);
     }
     .cycle {
       background: var(--paper);
@@ -401,6 +421,7 @@ const demo = project('voice-agent').demo!
       margin-top: 0.5rem;
       font-size: 0.8rem;
       line-height: 1.44;
+      padding-right: 2.75rem;
     }
     .grad .down {
       min-width: 2.1rem;

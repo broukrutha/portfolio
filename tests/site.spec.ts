@@ -445,3 +445,154 @@ test('AgentSphere tasks stay centered over their own lanes across viewport sizes
     }
   }
 })
+
+/** Jumps to a place without the page's smooth scrolling. */
+const jump = (page: Page, top: number) =>
+  page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), top)
+
+test.describe('motion', () => {
+  test('the knot unties while scrolling and becomes the first drawing', async ({ page }) => {
+    const problems = watch(page)
+    await page.goto('/')
+    const hero = page.locator('.hero')
+    await expect(hero).toHaveClass(/journey/)
+    // The opened knot is the voice agent's drawing, so the page must not show a second one.
+    await expect(page.locator('#work .lines.voice')).toBeHidden()
+    const travel = await hero.evaluate((el) => el.clientHeight - innerHeight)
+    expect(travel).toBeGreaterThan(400)
+    const name = page.getByRole('heading', { level: 1 })
+    await jump(page, travel * 0.6)
+    await expect(name).toBeHidden()
+    await expect(page.locator('#knot')).toBeInViewport({ ratio: 0.9 })
+    await jump(page, 0)
+    await expect(name).toBeVisible()
+    await expect(name).toHaveCSS('opacity', '1')
+    expect(problems).toEqual([])
+  })
+
+  test('every drawing on the home page comes alive, and one button stops them all', async ({ page }) => {
+    await page.goto('/')
+    const button = page.getByRole('button', { name: 'Pause animation' })
+    await expect(button).toHaveCount(1)
+    for (const name of ['route', 'lanes', 'face', 'rest']) {
+      const box = page.locator(`.lines.${name}`)
+      await box.scrollIntoViewIfNeeded()
+      await expect(box).toHaveClass(/live/)
+    }
+    const drawing = page.locator('.lines.rest')
+    const before = await drawing.screenshot()
+    await expect.poll(async () => (await drawing.screenshot()).equals(before)).toBe(false)
+    await button.click()
+    await expect(page.getByRole('button', { name: 'Play animation' })).toBeVisible()
+    const stopped = await drawing.screenshot()
+    await page.waitForTimeout(500)
+    expect((await drawing.screenshot()).equals(stopped)).toBe(true)
+    // The choice holds on the next page.
+    await page.goto('/work/relay/')
+    await expect(page.getByRole('button', { name: 'Play animation' })).toBeVisible()
+  })
+
+  test('headlines and results end as they were written', async ({ page }) => {
+    await page.goto('/')
+    const work = page.locator('#work')
+    for (const [heading, result] of [
+      ['AI Calling Agent', '82 of 83'],
+      ['Relay', '300 of 300'],
+    ] as const) {
+      const title = work.getByRole('heading', { name: heading, exact: true })
+      await title.scrollIntoViewIfNeeded()
+      // The letters are separate only while they stand up.
+      await expect(title.locator('div')).toHaveCount(0)
+      await expect(title).toHaveText(heading)
+      const number = work.getByText(result, { exact: true })
+      await number.scrollIntoViewIfNeeded()
+      await expect(number).toBeVisible()
+    }
+  })
+
+  test('screens lie flat once they are in the middle of the page', async ({ page }) => {
+    await page.goto('/')
+    for (const screen of await page.locator('#work [data-depth]').all()) {
+      const top = await screen.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        return box.top + scrollY + box.height / 2 - innerHeight / 2
+      })
+      await jump(page, top)
+      for (const picture of await screen.locator('img').all())
+        await expect
+          .poll(() =>
+            picture.evaluate((el) => {
+              const { m11, m22, m43 } = new DOMMatrix(getComputedStyle(el).transform)
+              return Math.abs(m11 - 1) + Math.abs(m22 - 1) + Math.abs(m43) < 0.01
+            }),
+          )
+          .toBe(true)
+    }
+  })
+
+  test('the UBS drawing changes with its panel', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    const drawing = page.locator('.graph')
+    await drawing.scrollIntoViewIfNeeded()
+    const pictures = [await drawing.screenshot()]
+    for (const name of ['GraphRAG', 'Observability']) {
+      await page.getByRole('button', { name }).click()
+      await expect
+        .poll(async () => {
+          const now = await drawing.screenshot()
+          return pictures.every((picture) => !picture.equals(now))
+        })
+        .toBe(true)
+      pictures.push(await drawing.screenshot())
+    }
+  })
+
+  test('reduced motion keeps the still page', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await expect(page.locator('.hero')).not.toHaveClass(/journey/)
+    await expect(page.locator('#work .lines.voice img')).toBeVisible()
+    const relay = page.locator('.lines.route')
+    await relay.scrollIntoViewIfNeeded()
+    await expect(relay.locator('img')).toBeVisible()
+    await expect(relay).not.toHaveClass(/live/)
+    expect(
+      await page
+        .locator('[data-depth] img')
+        .evaluateAll((all) => all.every((el) => getComputedStyle(el).transform === 'none')),
+    ).toBe(true)
+  })
+
+  test('on a phone the motion button leaves with the header and covers no text', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    const button = page.getByRole('button', { name: 'Pause animation' })
+    await expect(button).toBeInViewport({ ratio: 1 })
+    const clear = await page.evaluate(() => {
+      const a = document.querySelector('.motion')!.getBoundingClientRect()
+      return [...document.querySelectorAll('.hero p, .hero a, .hero button')].every((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return [...range.getClientRects()].every(
+          (b) => b.right <= a.left || b.left >= a.right || b.bottom <= a.top || b.top >= a.bottom,
+        )
+      })
+    })
+    expect(clear).toBe(true)
+    await page.mouse.wheel(0, 1600)
+    await expect(button).not.toBeInViewport()
+    await page.mouse.wheel(0, -300)
+    await expect(button).toBeInViewport({ ratio: 1 })
+  })
+
+  test('a short phone shows the whole first screen before it holds', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.goto('/')
+    await expect(page.locator('.hero')).toHaveClass(/gl/)
+    const extra = await page.locator('.pin').evaluate((el) => el.clientHeight - innerHeight)
+    await jump(page, Math.max(0, extra))
+    const last = page.getByText('2027 graduate roles in software engineering and applied AI')
+    await expect(last).toBeInViewport({ ratio: 1 })
+  })
+})

@@ -1,5 +1,7 @@
+import { graphics } from './gl'
 import { ribbon } from './ribbon'
 import { flight } from './flight'
+import { moving, onSwitch, toggleMotion } from './switch'
 import { gsap } from 'gsap'
 
 // Canvas 2D fallback for devices without WebGL 2.
@@ -90,6 +92,8 @@ function draw(
 
 export function sculpture() {
   const hero = document.querySelector<HTMLElement>('.hero')!
+  const pin = hero.querySelector<HTMLElement>('.pin')!
+  const spot = hero.querySelector<HTMLElement>('.spot')!
   const sky = document.querySelector<HTMLCanvasElement>('.sky')!
   let canvas = document.querySelector<HTMLCanvasElement>('#knot')!
   let scene: ReturnType<typeof ribbon>
@@ -106,7 +110,6 @@ export function sculpture() {
   const backdrop = flight(sky)
   hero.classList.add('enhanced')
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const play = document.querySelector<HTMLButtonElement>('.motion')!
   const cycle = document.querySelector<HTMLButtonElement>('.cycle')!
   const label = document.querySelector('#figure')!
   const variants = [
@@ -119,7 +122,7 @@ export function sculpture() {
     sections = scene ? [] : model(kind),
     time = 0,
     distance = 0
-  let paused = reduced.matches,
+  let paused = !moving(),
     visible = false,
     frame = 0,
     last = 0
@@ -132,9 +135,37 @@ export function sculpture() {
   const weights = [0, 0, 1]
   // Avoid queuing full-resolution frames faster than a slow GPU can paint.
   let slowFrames = 0
-  let limit = 1024
+  const light = !scene || graphics() === 'light'
+  // How many pixels the canvas may hold.
+  const sharpest = light ? 0.6e6 : 4e6
+  let limit = sharpest
+  // Where the knot rests inside the canvas, in page pixels.
+  const rest = { x: 0, y: 0, size: 1 }
+  /** The opened knot needs the height of the screen and a visitor who wants motion. */
+  function journey() {
+    const open =
+      !!scene && !reduced.matches && innerHeight >= 520 && pin.offsetHeight <= innerHeight * 1.06
+    hero.classList.toggle('journey', open)
+    // On a short phone the first screen is a little taller than the display. Show all of it before it holds.
+    pin.style.top = open ? Math.min(0, innerHeight - pin.offsetHeight) + 'px' : ''
+    return open
+  }
   function fit() {
-    const dpr = Math.min(1.6, devicePixelRatio, limit / Math.max(1, canvas.clientWidth))
+    if (scene) {
+      // The canvas covers the whole first screen, so the line has room to open.
+      const frame = pin.getBoundingClientRect()
+      const parent = (canvas.offsetParent ?? pin).getBoundingClientRect()
+      canvas.style.left = frame.left - parent.left + 'px'
+      canvas.style.top = frame.top - parent.top + 'px'
+      canvas.style.width = frame.width + 'px'
+      canvas.style.height = frame.height + 'px'
+      const box = spot.getBoundingClientRect()
+      rest.x = box.left + box.width / 2 - frame.left
+      rest.y = box.top + box.height / 2 - frame.top
+      rest.size = box.width
+    }
+    const area = Math.max(1, canvas.clientWidth * canvas.clientHeight)
+    const dpr = Math.min(1.6, devicePixelRatio, Math.sqrt(limit / area))
     const w = Math.round(canvas.clientWidth * dpr),
       h = Math.round(canvas.clientHeight * dpr)
     if (canvas.width !== w || canvas.height !== h) {
@@ -147,7 +178,9 @@ export function sculpture() {
     targetX = 0,
     targetY = 0
   let position = 0,
-    focus = 0
+    focus = 0,
+    heard = 0
+  const started = !paused
   const paint = () => {
     const w = canvas.width,
       h = canvas.height
@@ -155,7 +188,29 @@ export function sculpture() {
     const a = 0.12 + 0.4 * sin(time * 0.34) + yaw + mx * 0.31 + position * 0.87
     const b = 0.32 + 0.24 * sin(time * 0.47) + pitch + my * 0.3 - position * 0.68
     const roll = -0.37 + time * 0.071 + position * 0.5
-    if (scene) scene(weights, a, b, roll, time)
+    if (scene) {
+      const W = canvas.clientWidth,
+        H = canvas.clientHeight
+      const arrive = started ? 1 - Math.min(1, time / 1.5) : 0
+      const late = arrive ** 4
+      const untie = hero.classList.contains('journey')
+        ? Math.min(1, Math.max(0, (position - 0.05) / 0.83))
+        : 0
+      const glide = untie * untie * (3 - 2 * untie)
+      const unit = (rest.size / 8.38) * (1 + 0.3 * late) * (1 - glide) + (W / 11.6) * glide
+      const cx = rest.x + (W / 2 - rest.x) * glide,
+        cy = rest.y + (H * 0.45 - rest.y) * glide
+      scene({
+        weights,
+        angles: [a, b, roll - 0.45 * late],
+        place: [(2 * cx) / W - 1, 1 - (2 * cy) / H, (2 * unit) / W, (2 * unit) / H],
+        untie,
+        girth: [6.3, Math.min(0.23 * H, 0.3 * W) / (W / 11.6)],
+        mouth: [(mx + 1) / 2, 0, heard * glide],
+        time,
+        strands: Math.min(104, Math.round((rest.size * (w / W)) / 6)),
+      })
+    }
     if (ctx) {
       ctx.resetTransform()
       ctx.clearRect(0, 0, w, h)
@@ -173,26 +228,33 @@ export function sculpture() {
     targetX = targetY = 0
   })
   function camera() {
-    focus = Math.min(1, Math.max(0, scrollY / Math.max(1, hero.offsetHeight)))
+    const open = hero.classList.contains('journey')
+    const travel = open ? hero.offsetHeight - pin.offsetHeight : hero.offsetHeight
+    focus = Math.min(1, Math.max(0, scrollY / Math.max(1, travel)))
+    // With motion paused the page still follows the visitor's own scrolling.
+    if (paused && open && visible) {
+      position = focus
+      paint()
+    }
   }
   addEventListener('scroll', camera, { passive: true })
-  camera()
-  position = focus
   function update(now: number) {
     frame = 0
     if (!visible || document.hidden || paused || pointer !== undefined || (!scene && !ctx)) return
-    if (now - last >= (limit === 1024 && scene ? 15.5 : 31)) {
+    if (now - last >= (light ? 31 : 7)) {
       const dt = Math.min(0.1, (now - last) / 1000)
-      if (dt > 0.075 && limit > 540 && ++slowFrames >= 8) {
+      const late = light ? 0.065 : 0.04
+      if (dt > late && limit > 0.25e6 && ++slowFrames >= 8) {
         slowFrames = 0
-        limit = Math.max(540, Math.round(canvas.width * 0.78))
+        limit = Math.max(0.25e6, canvas.width * canvas.height * 0.55)
         fit()
-      } else if (dt < 0.055) slowFrames = 0
+      } else if (dt < late * 0.75) slowFrames = 0
       time += dt
       const ease = 1 - Math.exp(-dt * 6)
       mx += (targetX - mx) * ease
       my += (targetY - my) * ease
       position += (focus - position) * Math.min(1, ease * 2)
+      heard += ((targetX || targetY ? 1 : 0) - heard) * ease
       last = now
       paint()
     }
@@ -202,34 +264,30 @@ export function sculpture() {
     if (frame) cancelAnimationFrame(frame)
     frame = 0
     hero.classList.toggle('paused', paused)
-    document.documentElement.classList.toggle('paused', paused)
-    const text = paused ? 'Play animation' : 'Pause animation'
-    play.setAttribute('aria-label', text)
-    play.title = text
-    play.querySelector('path')!.setAttribute('d', paused ? 'M4 2.5L13 8 4 13.5Z' : 'M5.5 3v10m5-10v10')
     if (!visible || document.hidden || (!scene && !ctx)) return
     last = performance.now()
     paint()
     if (!paused && pointer === undefined) frame = requestAnimationFrame(update)
   }
-  new ResizeObserver(() => {
+  const settle = () => {
+    journey()
     fit()
+    camera()
     refresh()
-  }).observe(canvas)
-  fit()
+  }
+  hero.classList.toggle('gl', !!scene)
+  new ResizeObserver(settle).observe(scene ? pin : canvas)
+  settle()
+  position = focus
   new IntersectionObserver(([entry]) => {
     visible = !!entry?.isIntersecting
     refresh()
   }).observe(hero)
-  document.addEventListener('visibilitychange', refresh)
-  reduced.addEventListener('change', () => {
-    paused = reduced.matches
+  onSwitch(() => {
+    paused = !moving()
     refresh()
   })
-  play.onclick = () => {
-    paused = !paused
-    refresh()
-  }
+  reduced.addEventListener('change', settle)
   cycle.onclick = () => {
     selected = (selected + 1) % variants.length
     const variant = variants[selected]!
@@ -248,8 +306,17 @@ export function sculpture() {
     }
     refresh()
   }
+  /** Only the knot itself can be held, not the empty page around it. */
+  const grabs = (e: PointerEvent) => {
+    if (!scene) return true
+    const box = canvas.getBoundingClientRect()
+    return (
+      position < 0.3 &&
+      Math.hypot(e.clientX - box.left - rest.x, e.clientY - box.top - rest.y) < rest.size * 0.46
+    )
+  }
   canvas.onpointerdown = (e) => {
-    if (!e.isPrimary || e.button !== 0) return
+    if (!e.isPrimary || e.button !== 0 || !grabs(e)) return
     canvas.setPointerCapture(e.pointerId)
     x = e.clientX
     y = e.clientY
@@ -257,7 +324,10 @@ export function sculpture() {
     pointer = e.pointerId
   }
   canvas.onpointermove = (e) => {
-    if (pointer !== e.pointerId) return
+    if (pointer !== e.pointerId) {
+      canvas.style.cursor = grabs(e) ? '' : 'default'
+      return
+    }
     distance += Math.abs(e.clientX - x) + Math.abs(e.clientY - y)
     yaw += (e.clientX - x) * 0.011
     pitch += (e.clientY - y) * 0.011
@@ -277,7 +347,7 @@ export function sculpture() {
     const sign = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') yaw += 0.19 * sign
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') pitch += 0.19 * sign
-    else if (e.key === ' ') play.click()
+    else if (e.key === ' ') toggleMotion()
     else return
     e.preventDefault()
     paint()

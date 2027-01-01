@@ -73,7 +73,13 @@ const { title, description } = Astro.props
         </div>
       </div>
     </footer>
+    <button class="motion" type="button" aria-label="Pause animation" title="Pause animation" hidden>
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M5.5 3v10m5-10v10"></path>
+      </svg>
+    </button>
     <script>
+      import '../motion/switch'
       import { navigation } from '../motion/navigation'
       navigation()
     </script>

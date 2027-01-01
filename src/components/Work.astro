@@ -3,6 +3,7 @@ import { Image } from 'astro:assets'
 import agentsStart from '../assets/agentsphere-start.jpg'
 import chat from '../assets/relay-chat.jpg'
 import desk from '../assets/relay-desk.jpg'
+import voiceHome from '../assets/voice-home.jpg'
 import voiceConsole from '../assets/voice-console.jpg'
 import Lines from '../components/Lines.astro'
 import { project } from '../data/projects'
@@ -30,14 +31,21 @@ const matches = [
     </div>
     <Lines name="voice" />
     <div class="wrap shown">
-      <figure>
-        <Image
-          src={voiceConsole}
-          alt="The voice agent’s console. It answers a typed question, names the document it used and shows that the whole turn took 463 milliseconds."
-          widths={[640, 1100, 1600, 2400]}
-          sizes="(max-width: 910px) 92vw, 54vw"
-          data-reveal
-        />
+      <figure class="duo" data-depth="screen">
+        <div class="turn">
+          <Image
+            src={voiceHome}
+            alt="The Calling Agent’s home screen. It says “A voice that listens” above buttons to start talking or open the chat."
+            widths={[640, 1100, 1600, 2560]}
+            sizes="(max-width: 910px) 92vw, 54vw"
+          />
+          <Image
+            src={voiceConsole}
+            alt="The voice agent’s console. It answers a typed question, names the document it used and shows that the whole turn took 463 milliseconds."
+            widths={[480, 900, 1600]}
+            sizes="(max-width: 910px) 50vw, 28vw"
+          />
+        </div>
       </figure>
       <div class="notes">
         <p>
@@ -97,20 +105,21 @@ const matches = [
           </a>
         </div>
       </div>
-      <figure class="pair">
-        <Image
-          src={desk}
-          alt="Relay’s operations desk, with a confirmed chat and the shipment’s record."
-          widths={[640, 1100, 1600]}
-          sizes="(max-width: 910px) 92vw, 54vw"
-          data-reveal
-        />
-        <Image
-          src={chat}
-          alt="The customer’s side on a phone. Relay reads the date back before it books."
-          widths={[390, 780]}
-          sizes="(max-width: 910px) 25vw, 14vw"
-        />
+      <figure class="pair" data-depth="screenRight">
+        <div class="turn">
+          <Image
+            src={desk}
+            alt="Relay’s operations desk, with a confirmed chat and the shipment’s record."
+            widths={[640, 1100, 1600]}
+            sizes="(max-width: 910px) 92vw, 54vw"
+          />
+          <Image
+            src={chat}
+            alt="The customer’s side on a phone. Relay reads the date back before it books."
+            widths={[390, 780]}
+            sizes="(max-width: 910px) 25vw, 14vw"
+          />
+        </div>
       </figure>
     </div>
   </section>
@@ -122,14 +131,15 @@ const matches = [
     </div>
     <Lines name="lanes" />
     <div class="wrap shown">
-      <figure>
-        <Image
-          src={agentsStart}
-          alt="AgentSphere’s start screen. It asks what your agents should work on, above a box to describe the task."
-          widths={[640, 1100, 1600, 2560]}
-          sizes="(max-width: 910px) 92vw, 54vw"
-          data-reveal
-        />
+      <figure data-depth="screen">
+        <div class="turn">
+          <Image
+            src={agentsStart}
+            alt="AgentSphere’s start screen. It asks what your agents should work on, above a box to describe the task."
+            widths={[640, 1100, 1600, 2560]}
+            sizes="(max-width: 910px) 92vw, 54vw"
+          />
+        </div>
       </figure>
       <div class="notes">
         <p>
@@ -200,7 +210,36 @@ const matches = [
   </section>
 </div>
 
+<script>
+  import { depth } from '../motion/depth'
+  import { headlines, numbers } from '../motion/type'
+  depth(document.querySelectorAll<HTMLElement>('[data-depth]'))
+  headlines(document.querySelectorAll<HTMLElement>('main h2'))
+  numbers(document.querySelectorAll<HTMLElement>('.number'))
+</script>
+
 <style>
+  /* Where the knot unties, the hero brings the first drawing with it. */
+  :global(.hero.journey) ~ #work > .scene:first-child {
+    position: relative;
+    margin-top: -22svh;
+    padding-top: 0;
+  }
+
+  :global(.hero.journey) ~ #work > .scene:first-child > :global(.lines) {
+    display: none;
+  }
+
+  :global(.hero.journey) ~ #work > .scene:first-child .top {
+    margin-bottom: clamp(2.5rem, 6vw, 6rem);
+  }
+
+  .top,
+  .shown {
+    position: relative;
+    z-index: 1;
+  }
+
   /* Project scenes */
   .scene {
     padding-block: var(--scene);
@@ -249,18 +288,33 @@ const matches = [
     border-radius: 0.6rem;
   }
 
-  .pair {
-    position: relative;
+  /* A second screen floats in front of the first. */
+  .pair,
+  .duo {
     padding-bottom: 9%;
   }
 
-  .pair img + img {
+  .turn {
+    position: relative;
+    transform: rotateX(calc(var(--lean-x, 0) * 1deg)) rotateY(calc(var(--lean-y, 0) * 1deg));
+  }
+
+  .turn img + img {
     position: absolute;
     right: 4%;
-    bottom: 0;
+    bottom: -13%;
     width: 26%;
     border: 0.45rem solid var(--paper);
     border-radius: 1rem;
+  }
+
+  .duo img + img {
+    right: -3%;
+    bottom: -16%;
+    width: 56%;
+    border: 1px solid var(--rule);
+    border-radius: 0.6rem;
+    box-shadow: 0 1.5rem 3rem -1rem #1a37c440;
   }
 
   .number {

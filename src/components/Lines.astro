@@ -6,11 +6,13 @@ interface Props {
   first?: boolean
 }
 const { name, first = false } = Astro.props
+// The living drawing reaches past its still, so a turn has space. Matches MESH in lines/surface.ts.
+const room = { coil: 1, voice: 1.3, route: 1.35, lanes: 1.16, face: 1.08, rest: 1.9 }
 const wide = stills[name]
 const phone = stills[(name + '-s') as StillName]
 ---
 
-<div class:list={['lines', name]}>
+<div class:list={['lines', name]} style={`--room: ${room[name]}`}>
   <picture>
     <source
       media="(max-width: 640px)"
@@ -39,13 +41,15 @@ const phone = stills[(name + '-s') as StillName]
 </div>
 <script>
   import { animateLines } from '../lines/animate'
-  document.querySelectorAll<HTMLCanvasElement>('canvas[data-lines]').forEach(animateLines)
+  import { living } from '../lines/surface'
+  document.querySelectorAll<HTMLCanvasElement>('canvas[data-lines]').forEach((canvas) => {
+    if (!living(canvas)) animateLines(canvas)
+  })
 </script>
 <style>
   .lines {
     position: relative;
     isolation: isolate;
-    overflow: clip;
     color: var(--ink);
   }
   picture {
@@ -64,9 +68,16 @@ const phone = stills[(name + '-s') as StillName]
     height: 100%;
     visibility: hidden;
   }
+  .live canvas {
+    visibility: visible;
+    inset: calc(50% - 50% * var(--room)) 0 auto;
+    height: calc(100% * var(--room));
+    pointer-events: none;
+  }
   .playing canvas {
     visibility: visible;
   }
+  .live picture,
   .playing picture {
     visibility: hidden;
   }

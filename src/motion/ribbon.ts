@@ -1,3 +1,5 @@
+import { compile, graphics, SPEECH } from './gl'
+
 // The surface is a swept elliptical section. Each vertex has the same UV in
 // all three forms, so switching shape never needs a second scene or texture.
 const vertex = `#version 300 es
@@ -10,7 +12,11 @@ layout(location=5) in vec3 nb;
 layout(location=6) in vec3 nc;
 uniform vec3 form;
 uniform vec3 angles;
-uniform vec2 lens;
+uniform vec4 place;  // centre, then the size of one unit, in clip space
+uniform float untie; // 0 is the knot, 1 is the voice
+uniform vec2 girth;  // half length and radius of the voice
+uniform vec3 mouth;  // where the pointer is, and how strongly it speaks
+uniform float time;
 out vec3 world;
 out vec3 normal;
 out vec2 uv;
@@ -23,11 +29,32 @@ vec3 turn(vec3 p) {
   p.xy = rotation(angles.z)*p.xy;
   return p;
 }
+const float TAU=6.28318530718;
+${SPEECH}
+float radius(float u){
+  float d=(u-mouth.x)/.07;
+  return girth.y*(speech(u,time)+mouth.z*.35*exp(-d*d));
+}
 void main() {
   uv=coords;
   normal=turn(na*form.x+nb*form.y+nc*form.z);
   world=turn(a*form.x+b*form.y+c*form.z);
-  gl_Position=vec4(world.xy*lens, -world.z*.13, 1.-world.z*.053);
+  if(untie>0.){
+    // The loop is cut at one point. Both ends leave first and the middle follows.
+    float u=coords.x, span=2.*u-1.;
+    float pull=smoothstep(0.,1.,clamp(untie*1.75-.75*(1.-abs(span)),0.,1.));
+    float r=radius(u), slope=(radius(u+.004)-r)/(.008*girth.x);
+    float around=TAU*coords.y+u*5.+time*.32;
+    vec3 side=vec3(0.,cos(around),sin(around));
+    vec3 voice=vec3(span*girth.x,0.,0.)+side*r;
+    vec3 out_=normalize(side-vec3(slope,0.,0.));
+    float whip=sin(3.14159265*pull);
+    voice.yz+=whip*vec2(.9*sin(u*9.+time),1.6);
+    world=mix(world,voice,pull);
+    normal=mix(normal,out_,pull);
+  }
+  float depth=1.-world.z*.053;
+  gl_Position=vec4(world.xy*place.zw+place.xy*depth, -world.z*.13, depth);
 }`
 
 const fragment = `#version 300 es
@@ -37,6 +64,7 @@ in vec3 normal;
 in vec2 uv;
 uniform float time;
 uniform float strands;
+uniform float untie;
 out vec4 pixel;
 float stripe(float x,float w){return exp(-abs(x)/w);}
 void main() {
@@ -63,6 +91,8 @@ void main() {
   float sweep=pow(max(0.,cos(6.2831853*(uv.x*3.-time*.19+uv.y*.12))),15.);
   float fold=1.-smoothstep(-3.5,2.3,world.z);
   float shade=.21+.43*fold+.31*facing+.16*(1.-r.y);
+  shade*=1.-.45*untie;
+  grooves=mix(grooves,strand,untie*fade*.8);
   float density=clamp(shade*(1.-.82*clean)+grooves*(.45+.27*clean)-.1*sweep,0.,1.);
   vec3 light=mix(paper,ink,density);
   light=mix(light,vec3(.045,.12,.58),fold*density*.57);
@@ -92,10 +122,8 @@ function spine(k: number, t: number): Point {
   return [0.92 * (sin(t) + 2 * sin(2 * t)), 0.92 * (cos(t) - 2 * cos(2 * t)), 1.1 * sin(3 * t)]
 }
 
-function geometry() {
-  const rows = 220,
-    sides = 68,
-    stride = 20
+function geometry(rows: number, sides: number) {
+  const stride = 20
   const vertices = new Float32Array((rows + 1) * (sides + 1) * stride)
   const triangles = new Uint16Array(rows * sides * 6)
   const index = (i: number, j: number) => i * (sides + 1) + j
@@ -144,27 +172,31 @@ function geometry() {
   return { vertices, triangles, stride }
 }
 
+export interface Pose {
+  /** Share of each of the three closed forms. */
+  weights: number[]
+  /** Yaw, pitch and roll. */
+  angles: number[]
+  /** Centre x and y, then the width and height of one unit, all in clip space. */
+  place: number[]
+  /** 0 is the closed form, 1 is the open voice. */
+  untie: number
+  girth: number[]
+  mouth: number[]
+  time: number
+  strands: number
+}
+
 export function ribbon(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext('webgl2', { alpha: true, preserveDrawingBuffer: true, antialias: true })
+  const light = graphics() === 'light'
+  const gl = canvas.getContext('webgl2', {
+    alpha: true,
+    antialias: !light,
+    powerPreference: 'high-performance',
+  })
   if (!gl) return
-  const program = gl.createProgram()!
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const) {
-    const shader = gl.createShader(type)!
-    gl.shaderSource(shader, source)
-    gl.compileShader(shader)
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-      throw Error(gl.getShaderInfoLog(shader) || 'Invalid shader')
-    gl.attachShader(program, shader)
-    gl.deleteShader(shader)
-  }
-  gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw Error(gl.getProgramInfoLog(program) || 'Link failed')
-  gl.useProgram(program)
-  const { vertices, triangles, stride } = geometry()
+  const program = compile(gl, vertex, fragment)
+  const { vertices, triangles, stride } = geometry(light ? 160 : 300, light ? 36 : 68)
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
@@ -185,19 +217,23 @@ export function ribbon(canvas: HTMLCanvasElement) {
   const uniform = (name: string) => gl.getUniformLocation(program, name)
   const angles = uniform('angles'),
     form = uniform('form'),
-    lens = uniform('lens'),
+    place = uniform('place'),
+    untie = uniform('untie'),
+    girth = uniform('girth'),
+    mouth = uniform('mouth'),
     strands = uniform('strands'),
     clock = uniform('time')
-  return (weights: number[], yaw: number, pitch: number, roll: number, time: number) => {
-    const { width: w, height: h } = canvas
-    const scale = Math.min(w, h) / 4.19
-    gl.viewport(0, 0, w, h)
+  return (pose: Pose) => {
+    gl.viewport(0, 0, canvas.width, canvas.height)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    gl.uniform3fv(form, weights)
-    gl.uniform3f(angles, yaw, pitch, roll)
-    gl.uniform2f(lens, scale / w, scale / h)
-    gl.uniform1f(clock, time)
-    gl.uniform1f(strands, Math.min(104, Math.round(w / 6)))
+    gl.uniform3fv(form, pose.weights)
+    gl.uniform3fv(angles, pose.angles)
+    gl.uniform4fv(place, pose.place)
+    gl.uniform2fv(girth, pose.girth)
+    gl.uniform3fv(mouth, pose.mouth)
+    gl.uniform1f(untie, pose.untie)
+    gl.uniform1f(clock, pose.time)
+    gl.uniform1f(strands, pose.strands)
     gl.drawElements(gl.TRIANGLES, triangles.length, gl.UNSIGNED_SHORT, 0)
   }
 }

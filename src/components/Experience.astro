@@ -46,6 +46,7 @@ const systems = [
             </button>
           ))}
         </div>
+        <canvas class="graph" aria-hidden="true" hidden></canvas>
         <div aria-live="polite">
           {systems.map(({ name, question, flow, detail }, i) => (
             <section class="system" id={'system-' + i}>
@@ -87,11 +88,16 @@ const systems = [
   </div>
 </section>
 <script>
+  import { graph3d } from '../motion/graph'
   const systems = document.querySelector<HTMLElement>('.systems')!
   const selector = systems.querySelector<HTMLElement>('.selector')!
   const buttons = selector.querySelectorAll('button')
   const panels = systems.querySelectorAll<HTMLElement>('.system')
+  const canvas = systems.querySelector<HTMLCanvasElement>('.graph')!
+  canvas.hidden = false
+  const draw = graph3d(canvas)
   function choose(i: number) {
+    draw(i)
     buttons.forEach((button, k) => button.setAttribute('aria-pressed', String(k === i)))
     panels.forEach((panel, k) => (panel.hidden = k !== i))
   }
@@ -101,6 +107,16 @@ const systems = [
   systems.classList.add('ready')
 </script>
 <style>
+  .graph {
+    display: block;
+    width: 100%;
+    height: clamp(11rem, 19vw, 17rem);
+    margin-block: 0.5rem 0.25rem;
+  }
+
+  .graph[hidden] {
+    display: none;
+  }
   .jobs,
   .jobs article {
     display: grid;

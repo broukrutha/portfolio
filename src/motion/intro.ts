@@ -21,17 +21,21 @@ export function intro() {
         .from(letters, { yPercent: 76, rotation: 3, opacity: 0, duration: 0.82, stagger: 0.031 }, 0)
         .from('.role,.actions a', { opacity: 0.1, stagger: 0.125, duration: 0.78 }, 0.1)
         .from('.pitch', { opacity: 0.1, y: 14, duration: 0.78 }, 0.17)
-        .from(
-          '#knot',
-          { opacity: 0.14, scale: 1.26, rotation: -19, duration: 1.55, ease: 'power4.out' },
-          0,
-        )
+        .from('#knot', { opacity: 0.14, duration: 1.1, ease: 'power4.out' }, 0)
         .from('.kinetic figcaption,.grad', { opacity: 0, duration: 0.62 }, 0.49)
     }
     let frame = 0
     const clamp = gsap.utils.clamp(0, 1)
     const draw = () => {
       frame = 0
+      // Where the knot unties, the words step aside early and the line takes the screen.
+      if (hero.classList.contains('journey')) {
+        const t = clamp(window.scrollY / (hero.offsetHeight - innerHeight))
+        hero.style.setProperty('--fall', -t * 16 + 'svh')
+        hero.style.setProperty('--fade', String(1 - clamp(t * 2.9)))
+        hero.classList.toggle('opened', t > 0.34)
+        return
+      }
       const t = hero.classList.contains('paused') ? 0 : clamp(window.scrollY / hero.offsetHeight)
       hero.style.setProperty('--zoom', String(1 + t * t * 2.2))
       hero.style.setProperty('--rise', t * 19 + 'svh')

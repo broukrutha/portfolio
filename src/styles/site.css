@@ -394,6 +394,47 @@ a {
     transform: translateY(-9px);
   }
 }
+/* One switch for all motion. It stays within reach on every page. */
+.motion {
+  position: fixed;
+  z-index: 20;
+  right: max(0.75rem, calc((var(--gutter) - 2.75rem) / 2));
+  bottom: clamp(1rem, 4svh, 2.6rem);
+  display: grid;
+  place-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--quiet);
+  cursor: pointer;
+}
+.motion[hidden] {
+  display: none;
+}
+.motion:hover {
+  color: var(--signal);
+}
+/* Narrow screens have no margin for it, so it leaves and returns with the header. */
+@media (max-width: 1200px) {
+  .motion {
+    transition: translate 0.3s;
+  }
+  .header.away:not(.open):not(:focus-within) ~ .motion:not(:focus-visible) {
+    translate: 0 200%;
+  }
+}
+.motion svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .footer {
   border-top: 1px solid var(--rule);
 }
