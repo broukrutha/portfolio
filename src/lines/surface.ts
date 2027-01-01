@@ -412,7 +412,8 @@ export function living(canvas: HTMLCanvasElement) {
     const x = (event.clientX - rect.left) / rect.width
     const y = ((event.clientY - rect.top) / rect.height) * 2 - 1
     const crossed = name === 'rest' && Math.sign(y) !== Math.sign(mouse.goalY) && Math.abs(y) < 1.6
-    mouse.goalX = x
+    // The pointer may be far to the side, over the text. The drawing still turns only so far.
+    mouse.goalX = clamp(-0.1, 1.1, x)
     mouse.goalY = clamp(-1.5, 1.5, y)
     mouse.goalOn = 1
     if (crossed) {
