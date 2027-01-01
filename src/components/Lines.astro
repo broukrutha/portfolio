@@ -1,0 +1,30 @@
+---
+import { stills, type StillName } from '../lines/svg'
+
+interface Props {
+  name: StillName
+  /** Load straight away. Only for the drawing at the top of a page. */
+  first?: boolean
+}
+
+const { name, first = false } = Astro.props
+const wide = stills[name]
+const phone = stills[`${name}-s` as StillName]
+---
+
+<picture class="lines">
+  <source
+    media="(max-width: 640px)"
+    srcset={`/lines/${name}-s.svg`}
+    width={phone.width}
+    height={phone.height}
+  />
+  <img
+    src={`/lines/${name}.svg`}
+    width={wide.width}
+    height={wide.height}
+    alt=""
+    loading={first ? 'eager' : 'lazy'}
+    decoding="async"
+  />
+</picture>

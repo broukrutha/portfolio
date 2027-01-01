@@ -1,0 +1,190 @@
+---
+import Replay from '../../components/Replay.astro'
+import Case from '../../layouts/Case.astro'
+
+// Questions of 83 whose supporting passage was found, after each change. From the repository's README.
+const found = [79, 80, 82]
+---
+
+<Case
+  slug="voice-agent"
+  description="How a phone agent finds the right passage for 82 of 83 test questions without keeping the caller waiting."
+>
+  <section class="part">
+    <h2>The problem</h2>
+    <div>
+      <p class="lead">
+        A caller says “Do you offer EMI?” and speech-to-text writes “E M I”, three separate letters. A
+        keyword search then misses the very page that explains it.
+      </p>
+      <p>
+        On a phone call there is a second problem: silence. Any fix that asks a language model for help
+        before each search adds a pause the caller can hear.
+      </p>
+      <p>
+        I first built a voice agent like this during my internship at Cubixso. This is the open-source
+        version I rebuilt afterwards, separate from the one Cubixso runs.
+      </p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>The options</h2>
+    <div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Search methods compared">
+        <table>
+          <caption>Search methods on the same 83 questions</caption>
+          <thead>
+            <tr>
+              <th scope="col">Method</th>
+              <th scope="col">Passage found</th>
+              <th scope="col">Ranked first</th>
+              <th scope="col">Model call while the caller waits</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Keywords only</th>
+              <td>91.6%</td>
+              <td>74.7%</td>
+              <td>None</td>
+            </tr>
+            <tr>
+              <th scope="row">Meaning only</th>
+              <td>96.4%</td>
+              <td>85.5%</td>
+              <td>None</td>
+            </tr>
+            <tr>
+              <th scope="row">Search with a made-up answer (HyDE), letters joined</th>
+              <td>98.8%</td>
+              <td>92.8%</td>
+              <td>One per question</td>
+            </tr>
+            <tr class="chosen">
+              <th scope="row">Context added at upload, letters joined</th>
+              <td>98.8%</td>
+              <td>90.4%</td>
+              <td>None</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small quiet">
+        These figures come from a test harness that uses a simplified copy of the search. The next
+        section measures the real one.
+      </p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>The decision</h2>
+    <div>
+      <p>
+        HyDE ranked slightly better. I chose the other method because it moves the model’s work to the
+        moment a document is uploaded. A model writes one sentence of context for each passage, and that
+        sentence is searched along with it. During the call, nobody waits for a model before the search.
+      </p>
+      <p>
+        Single letters are joined back together before every search, so “E M I” becomes “EMI”. A search
+        takes about 5 ms (median) on the sample documents.
+      </p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>The proof</h2>
+    <div>
+      <Replay
+        title="Compare the three versions"
+        question="Search version"
+        selected={2}
+        options={[
+          {
+            label: 'Keywords and meaning',
+            result: '79 of 83 found',
+            detail: 'The starting point: both searches combined. Four questions miss their passage.',
+          },
+          {
+            label: 'Letters joined',
+            result: '80 of 83 found',
+            detail: 'Joining spelled-out letters recovers one question.',
+          },
+          {
+            label: 'Context added',
+            result: '82 of 83 found',
+            detail: 'A sentence of context on each passage recovers two more.',
+          },
+        ]}
+        note="One square is one question. A filled square means the search found a passage that supports the answer."
+      >
+        <div slot="picture" class="squares" aria-hidden="true">
+          {Array.from({ length: 83 }, (_, i) => {
+            const version = found.findIndex((count) => i < count)
+            return <i data-from={version === -1 ? 'never' : version} />
+          })}
+        </div>
+      </Replay>
+      <p>
+        The passage ranked first for 91.6% of questions, up from 87.9%. The share of retrieved passages
+        that were relevant rose from 72.3% to 83.3%, so the model reads less noise.
+      </p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>What did not work</h2>
+    <div>
+      <p>
+        <strong>Reusing answers to similar questions.</strong> It sounds like an easy saving. But “root
+        canal on a back tooth” and “root canal on a front tooth” scored 0.906 for similarity, and they
+        have different prices. Real rewordings scored as low as 0.18. No cut-off separates the two, so I
+        dropped the idea. Only an identical question reuses an answer.
+      </p>
+      <p>
+        <strong>Padding every question to the same length.</strong> The first version stretched each
+        question to 256 tokens before reading its meaning. A ten-token question took about 30 ms. Padding
+        only to its own length takes about 2 ms and gives the same result.
+      </p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>What the test leaves out</h2>
+    <div>
+      <p>
+        The 83 questions were written for this project, and 28 of them imitate real calls with misheard
+        words, indirect questions and Hinglish. They show whether the search finds the right passage.
+        They say nothing about the spoken answer, the sound of a phone line or whether a booking is
+        right.
+      </p>
+    </div>
+  </section>
+</Case>
+
+<style>
+  /* Wide enough to read. Phones scroll it sideways. */
+  table {
+    min-width: 36rem;
+  }
+
+  .squares {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(1.15rem, 1fr));
+    gap: 0.3rem;
+    max-width: 38rem;
+  }
+
+  .squares i {
+    aspect-ratio: 1;
+    border: 1.5px solid var(--signal);
+    border-radius: 2px;
+    background: var(--signal);
+  }
+
+  .squares [data-from='never'],
+  :global([data-choice='0']) .squares :is([data-from='1'], [data-from='2']),
+  :global([data-choice='1']) .squares [data-from='2'] {
+    background: none;
+  }
+</style>

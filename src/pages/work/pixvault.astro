@@ -1,0 +1,104 @@
+---
+import { Image } from 'astro:assets'
+import protect from '../../assets/pixvault-protect.jpg'
+import Replay from '../../components/Replay.astro'
+import Case from '../../layouts/Case.astro'
+
+// Matches out of five portraits after JPEG compression at quality 75, from the repository's README.
+const levels = [
+  { strength: 'None', arcface: 5, dlib: 5, similarity: '1.000' },
+  { strength: 'Subtle', arcface: 5, dlib: 4, similarity: '0.995' },
+  { strength: 'Balanced', arcface: 3, dlib: 0, similarity: '0.990' },
+  { strength: 'Strong', arcface: 1, dlib: 0, similarity: '0.985' },
+  { strength: 'Maximum', arcface: 0, dlib: 0, similarity: '0.977' },
+]
+---
+
+<Case
+  slug="pixvault"
+  description="Can a portrait look the same to people but not to face recognition? Five portraits, two recognisers and honest limits."
+>
+  <section class="part">
+    <h2>The problem</h2>
+    <div>
+      <p class="lead">
+        Software can match your face from a single public photo. Can a photo look the same to your
+        friends and still be hard for that software to match?
+      </p>
+      <p>
+        Other projects have tried this. What I wanted to know was how much protection is left after a
+        photo is compressed, as it is when you post it.
+      </p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>The decision</h2>
+    <div>
+      <p>
+        PixVault changes the brightness inside each face, a little at a time, until the recognisers it
+        works against stop matching it. While it works, it simulates cropping, resizing and compression,
+        so that the change survives them.
+      </p>
+      <p>
+        A tool should not mark its own homework. A different model, never used while changing the photo,
+        checks the result. If that model still recognises the face, the app says so.
+      </p>
+      <figure>
+        <Image
+          src={protect}
+          alt="PixVault’s result page. A portrait is split into before and after, and three recognisers each report that it no longer matches."
+          widths={[640, 1100, 1600]}
+          sizes="(max-width: 860px) 92vw, 62vw"
+        />
+        <figcaption class="small quiet">
+          The result page, with a public-domain NASA portrait. Photos stay on your own computer.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>The proof</h2>
+    <div>
+      <Replay
+        title="Change the strength"
+        question="Protection strength"
+        selected={2}
+        options={levels.map(({ strength, arcface, dlib, similarity }) => ({
+          label: strength,
+          result: `ArcFace matched ${arcface}\u00a0of\u00a05`,
+          detail: `A second recogniser, dlib, matched ${dlib} of 5. Similarity to the original photo is ${similarity}, where 1.000 means identical.`,
+        }))}
+        note="Five portraits, compressed as JPEG at quality 75. PixVault uses neither of these versions while it changes a photo."
+      />
+      <p>
+        PixVault can also check a copy you find online. On the test photos it caught all 36 copies with a
+        swapped face, and wrongly flagged 1 of 150 honest copies.
+      </p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>What it cannot do</h2>
+    <div>
+      <ul>
+        <li>At the default strength, ArcFace still matched three of the five portraits.</li>
+        <li>The two strongest settings leave marks on smooth skin that people can see.</li>
+        <li>I tested face matching. I did not test whether it stops deepfake generators.</li>
+        <li>Recognisers can be trained to see through changes like these, so it may stop working.</li>
+        <li>Five portraits is a small sample, and some limits were tuned on those same five.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>Where it began</h2>
+    <div>
+      <p>
+        The first version won second prize at NOVUS 2024, among more than 120 teams. Version 2 is a
+        rebuild, and these measurements come from it.
+      </p>
+    </div>
+  </section>
+</Case>
