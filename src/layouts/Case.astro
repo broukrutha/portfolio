@@ -1,5 +1,6 @@
 ---
 import Arrow from '../components/Arrow.astro'
+import Film from '../components/Film.astro'
 import Lines from '../components/Lines.astro'
 import { nextProject, project, type Project } from '../data/projects'
 import Page from './Page.astro'
@@ -40,6 +41,9 @@ const next = nextProject(slug)
     </header>
     <div class:list={['drawing', slug, { night: still === 'route' }]}>
       <Lines name={still} first />
+    </div>
+    <div class="wrap film-row">
+      <Film {slug} />
     </div>
     <div class="wrap body">
       <slot />
@@ -94,6 +98,10 @@ const next = nextProject(slug)
   .drawing.pixvault :global(.lines) {
     width: min(100%, 46rem);
     margin-inline: auto;
+  }
+
+  .film-row {
+    padding-top: clamp(2rem, 5vw, 5rem);
   }
 
   .body {
@@ -202,8 +210,8 @@ const next = nextProject(slug)
   .name {
     font-size: var(--text-title);
     overflow-wrap: anywhere;
-    font-stretch: 112%;
-    font-weight: 620;
+    font-stretch: 106%;
+    font-weight: 480;
     letter-spacing: -0.045em;
     line-height: 1;
     color: var(--signal);

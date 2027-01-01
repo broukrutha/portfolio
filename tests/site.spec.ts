@@ -167,7 +167,8 @@ test('each project scene shows its real screen', async ({ page }) => {
   for (const name of [
     /voice agent’s console/,
     /Relay’s operations desk/,
-    /AgentSphere’s start screen/,
+    /AgentSphere during a run/,
+    /PixVault’s own page/,
   ]) {
     const screen = page.getByRole('img', { name })
     await screen.scrollIntoViewIfNeeded()
@@ -175,6 +176,23 @@ test('each project scene shows its real screen', async ({ page }) => {
       .poll(() => screen.evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(300)
   }
+})
+
+test('the list of projects leads to every case study and every repository', async ({ page }) => {
+  await page.goto('/')
+  const list = page.getByRole('region', { name: 'All projects' })
+  await expect(list.getByRole('listitem')).toHaveCount(5)
+  for (const { name, path } of cases) {
+    await expect(list.getByRole('link', { name, exact: true })).toHaveAttribute('href', path)
+    await expect(list.getByRole('link', { name: `${name}, code` })).toHaveAttribute(
+      'href',
+      /^https:\/\/github\.com\/broukrutha\//,
+    )
+  }
+  await expect(list.getByRole('link', { name: 'AgroShield, code' })).toHaveAttribute(
+    'href',
+    'https://github.com/broukrutha/AgroShield',
+  )
 })
 
 test('the résumé is a PDF', async ({ page, request }) => {
@@ -328,6 +346,21 @@ test('UBS panels explain each contribution and work from the keyboard', async ({
   }
 })
 
+test('the UBS graph names what it shows and moves on by itself', async ({ page }) => {
+  await page.goto('/#experience')
+  const ubs = page.getByRole('article', { name: 'UBS' })
+  await expect(ubs.getByText('Example data, not UBS records.')).toBeVisible()
+  await expect(ubs.locator('dt')).toHaveText(['Obligation', 'Policy', 'Control'])
+  await expect(ubs.locator('dd').first()).toHaveText('Keep client records')
+  const next = ubs.getByRole('button', { name: 'Next example' })
+  await next.focus()
+  await page.keyboard.press('Enter')
+  await expect(ubs.locator('dd').first()).toHaveText('Test recovery plans')
+  // Without a press, the following example comes up after a few seconds.
+  await ubs.locator('.graph').scrollIntoViewIfNeeded()
+  await expect(ubs.locator('dd').first()).toHaveText('Record order calls', { timeout: 15_000 })
+})
+
 test('mobile navigation supports Escape and a jump to experience', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -399,7 +432,7 @@ test('project sections use the original paper, cobalt and night colors', async (
     const section = page.locator(`section[aria-labelledby="${title}"]`)
     const night = title === 'relay'
     await expect(section).toHaveCSS('background-color', night ? 'rgb(16, 17, 21)' : 'rgb(250, 250, 248)')
-    await expect(section.getByRole('link').first()).toHaveCSS(
+    await expect(section.locator('a.link').first()).toHaveCSS(
       'color',
       night ? 'rgb(143, 164, 255)' : 'rgb(35, 70, 236)',
     )
@@ -499,7 +532,7 @@ test.describe('motion', () => {
       ['AI Calling Agent', '82 of 83'],
       ['Relay', '300 of 300'],
     ] as const) {
-      const title = work.getByRole('heading', { name: heading, exact: true })
+      const title = work.getByRole('heading', { name: heading, exact: true, level: 2 })
       await title.scrollIntoViewIfNeeded()
       // The letters are separate only while they stand up.
       await expect(title.locator('div')).toHaveCount(0)
@@ -518,7 +551,7 @@ test.describe('motion', () => {
         return box.top + scrollY + box.height / 2 - innerHeight / 2
       })
       await jump(page, top)
-      for (const picture of await screen.locator('img').all())
+      for (const picture of await screen.locator('.turn, .turn > *').all())
         await expect
           .poll(() =>
             picture.evaluate((el) => {
@@ -528,6 +561,55 @@ test.describe('motion', () => {
           )
           .toBe(true)
     }
+  })
+
+  test('a film plays only while it is on screen, and its steps jump to their part', async ({ page }) => {
+    await page.goto('/')
+    const film = page.locator('#work .film').nth(1)
+    const video = film.locator('video')
+    const state = () =>
+      video.evaluate((el: HTMLVideoElement) => ({ paused: el.paused, now: el.currentTime, src: el.src }))
+    expect((await state()).src).toBe('')
+    await film.locator('.screen').scrollIntoViewIfNeeded()
+    await expect.poll(async () => (await state()).now).toBeGreaterThan(0.2)
+    expect((await state()).src).toMatch(/relay\.[^/]*mp4$/)
+    const steps = film.getByRole('listitem')
+    await expect(steps.first()).toHaveAttribute('aria-current', 'step')
+    await film.getByRole('button', { name: 'The desk has the proof' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(steps.nth(2)).toHaveAttribute('aria-current', 'step')
+    expect((await state()).now).toBeGreaterThan(14)
+    await page.getByRole('button', { name: 'Pause animation' }).click()
+    await expect.poll(async () => (await state()).paused).toBe(true)
+    await page.getByRole('button', { name: 'Play animation' }).click()
+    await expect.poll(async () => (await state()).paused).toBe(false)
+    await jump(page, 0)
+    await expect.poll(async () => (await state()).paused).toBe(true)
+  })
+
+  test('with reduced motion a film stays a still, and a step shows its moment', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/work/relay/')
+    const film = page.locator('.film')
+    const video = film.locator('video')
+    await film.scrollIntoViewIfNeeded()
+    await expect(film.getByRole('img')).toBeVisible()
+    expect(await video.evaluate((el: HTMLVideoElement) => el.src)).toBe('')
+    await film.getByRole('button', { name: 'They change their mind' }).click()
+    await expect(film.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step')
+    await expect(video).toHaveCSS('opacity', '1')
+    expect(await video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true)
+  })
+
+  test('phones get the phone version of a film', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/work/agentsphere/')
+    const video = page.locator('.film video')
+    await video.scrollIntoViewIfNeeded()
+    await expect
+      .poll(() => video.evaluate((el: HTMLVideoElement) => el.videoHeight > el.videoWidth))
+      .toBe(true)
+    expect(await video.evaluate((el: HTMLVideoElement) => el.currentSrc)).toContain('agentsphere-phone')
   })
 
   test('the UBS drawing changes with its panel', async ({ page }) => {

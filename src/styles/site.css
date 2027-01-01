@@ -84,9 +84,9 @@ fieldset {
 h1,
 h2,
 h3 {
-  font-stretch: 112%;
-  font-weight: 620;
-  letter-spacing: -0.03em;
+  font-stretch: 106%;
+  font-weight: 480;
+  letter-spacing: -0.035em;
   line-height: 1.02;
   text-wrap: balance;
 }
@@ -507,7 +507,7 @@ a {
   }
   @supports (animation-timeline: view()) {
     html:not(.paused)
-      :is(.scene .notes, .session .text, .jobs article, #about li, .part > div):not(:focus-within) {
+      :is(.facts > *, .session .text, .job > *, #about li, .part > div):not(:focus-within) {
       animation: rise-in linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 42%;
@@ -550,4 +550,10 @@ a {
 }
 .link:has(> span) {
   gap: 0.38em;
+}
+
+/* Pictures in space: src/motion/depth.ts sets how far each group leans, tips and moves back. */
+[data-depth] .turn {
+  transform: translateZ(calc(var(--back, 0) * 1px))
+    rotateX(calc((var(--lean-x, 0) + var(--tip, 0)) * 1deg)) rotateY(calc(var(--lean-y, 0) * 1deg));
 }

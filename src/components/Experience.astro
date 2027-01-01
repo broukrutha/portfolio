@@ -3,21 +3,18 @@ import Arrow from './Arrow.astro'
 const systems = [
   {
     name: 'Knowledge graph',
-    flow: ['Obligation', 'Policy', 'Control'],
     question: 'Which controls cover a regulatory obligation?',
     detail:
       'I designed a Neo4j graph that links each obligation to the relevant policies and controls. My Python loader can reimport the same records without creating duplicate nodes or relationships.',
   },
   {
     name: 'GraphRAG',
-    flow: ['Question', 'Graph search', 'Cited finding'],
-    question: 'Where do two policies conflict?',
+    question: 'Where do policies conflict, overlap or leave gaps?',
     detail:
       'I’m developing the Reflection Engine, a GraphRAG layer that follows links in the knowledge graph to flag gaps, overlaps and conflicting requirements. It cites the source passages so a reviewer can check the finding.',
   },
   {
     name: 'Observability',
-    flow: ['Application', 'OpenTelemetry', 'Grafana'],
     question: 'Where did a slow request spend its time?',
     detail:
       'I’m building a dashboard with OpenTelemetry and the Grafana LGTM stack. It connects logs, metrics and traces so engineers can follow a latency spike back to an individual request.',
@@ -25,20 +22,24 @@ const systems = [
 ]
 ---
 
-<section id="experience" aria-labelledby="experience-title" class="wrap plain">
+<section id="experience" aria-labelledby="experience-title" class="wrap">
   <h2 id="experience-title">Experience</h2>
-  <div class="jobs">
-    <article aria-labelledby="ubs">
+  <article aria-labelledby="ubs">
+    <div class="job">
       <header>
         <h3 id="ubs">UBS</h3>
-        <p>Aug 2026 – Feb 2027</p>
+        <p class="position">AI Specialist Intern</p>
+        <p class="quiet">Chief AI Office, Pune</p>
+        <p class="quiet">Aug 2026 – Feb 2027</p>
       </header>
-      <p class="position">AI Specialist Intern · Chief AI Office · Pune</p>
-      <p>
+      <p class="lead">
         I help reviewers trace banking regulations to internal controls. I’m also building tools for
         engineers to investigate slow requests in a business application.
       </p>
-      <div class="systems">
+    </div>
+    <div class="systems night">
+      <canvas class="graph" aria-hidden="true" hidden></canvas>
+      <div class="words">
         <div class="selector" role="group" aria-label="Explore my work at UBS" hidden>
           {systems.map(({ name }, i) => (
             <button type="button" aria-pressed={i === 0} aria-controls={'system-' + i}>
@@ -46,142 +47,204 @@ const systems = [
             </button>
           ))}
         </div>
-        <canvas class="graph" aria-hidden="true" hidden></canvas>
         <div aria-live="polite">
-          {systems.map(({ name, question, flow, detail }, i) => (
+          {systems.map(({ name, question, detail }, i) => (
             <section class="system" id={'system-' + i}>
               <p class="topic">{name}</p>
               <h4>{question}</h4>
-              <div class="flow" aria-hidden="true">
-                {flow.map((label, index) => (
-                  <>
-                    <span>{label}</span>
-                    {index < 2 && <i></i>}
-                  </>
-                ))}
-              </div>
               <p>{detail}</p>
             </section>
           ))}
         </div>
+        <div class="example" hidden>
+          <p class="title"></p>
+          <dl></dl>
+          <div class="row">
+            <button class="next" type="button">
+              Next example <Arrow direction="next" />
+            </button>
+            <p class="small quiet">Example data, not UBS records.</p>
+          </div>
+        </div>
       </div>
-    </article>
-    <article aria-labelledby="cubixso">
+    </div>
+  </article>
+  <article aria-labelledby="cubixso">
+    <div class="job">
       <header>
         <h3 id="cubixso">Cubixso</h3>
-        <p>Feb – Jul 2026</p>
+        <p class="position">AI Engineer Intern</p>
+        <p class="quiet">Hyderabad</p>
+        <p class="quiet">Feb – Jul 2026</p>
       </header>
-      <p class="position">AI Engineer Intern · Hyderabad</p>
-      <p>
-        I built a phone agent that booked appointments in English and Indian languages. I connected
-        speech recognition, document retrieval and speech synthesis over LiveKit and SIP, with Cal.com
-        for scheduling.
-      </p>
-      <p>
-        I timed each stage of a call and fixed four causes of slow replies, including a duplicate model
-        call and a search that blocked the response.
-      </p>
-      <a class="link" href="/work/voice-agent/">
-        Explore my open-source rebuild <Arrow />
-      </a>
-    </article>
-  </div>
+      <div>
+        <p class="lead">
+          I built a phone agent that booked appointments in English and Indian languages. I connected
+          speech recognition, document retrieval and speech synthesis over LiveKit and SIP, with Cal.com
+          for scheduling.
+        </p>
+        <p>
+          I timed each stage of a call and fixed four causes of slow replies, including a duplicate model
+          call and a search that blocked the response.
+        </p>
+        <a class="link" href="/work/voice-agent/">
+          Explore my open-source rebuild <Arrow />
+        </a>
+      </div>
+    </div>
+  </article>
 </section>
 <script>
   import { graph3d } from '../motion/graph'
+  import { moving } from '../motion/switch'
   const systems = document.querySelector<HTMLElement>('.systems')!
-  const selector = systems.querySelector<HTMLElement>('.selector')!
+  const find = <T extends HTMLElement>(query: string) => systems.querySelector<T>(query)!
+  const selector = find('.selector')
   const buttons = selector.querySelectorAll('button')
   const panels = systems.querySelectorAll<HTMLElement>('.system')
-  const canvas = systems.querySelector<HTMLCanvasElement>('.graph')!
-  canvas.hidden = false
-  const draw = graph3d(canvas)
+  const canvas = find<HTMLCanvasElement>('.graph')
+  const example = find('.example')
+  const title = find('.title')
+  const rows = find('dl')
+  canvas.hidden = example.hidden = false
+  const drawing = graph3d(canvas, find('.words'), (now, mode) => {
+    example.dataset['mode'] = String(mode)
+    title.textContent = now.title
+    rows.replaceChildren(
+      ...now.rows.map(([label, text]) => {
+        const row = document.createElement('div')
+        const name = document.createElement('dt')
+        const value = document.createElement('dd')
+        name.textContent = label
+        name.className = label.toLowerCase()
+        value.textContent = text
+        row.append(name, value)
+        return row
+      }),
+    )
+    if (moving())
+      for (const [i, row] of [title, ...rows.children].entries())
+        row.animate(
+          { opacity: [0, 1], translate: ['0 0.4rem', '0 0'] },
+          { duration: 420, delay: 130 * i, easing: 'ease-out', fill: 'backwards' },
+        )
+  })
   function choose(i: number) {
-    draw(i)
     buttons.forEach((button, k) => button.setAttribute('aria-pressed', String(k === i)))
     panels.forEach((panel, k) => (panel.hidden = k !== i))
+    drawing.show(i)
   }
   buttons.forEach((button, i) => button.addEventListener('click', () => choose(i)))
-  choose(0)
+  find('.next').addEventListener('click', () => drawing.next())
   selector.hidden = false
   systems.classList.add('ready')
+  choose(0)
 </script>
 <style>
-  .graph {
-    display: block;
-    width: 100%;
-    height: clamp(11rem, 19vw, 17rem);
-    margin-block: 0.5rem 0.25rem;
+  section#experience {
+    padding-block: clamp(3.5rem, 7.5vw, 8rem);
+    border-top: 1px solid var(--rule);
   }
-
-  .graph[hidden] {
-    display: none;
-  }
-  .jobs,
-  .jobs article {
-    display: grid;
-    align-content: start;
-    gap: 1rem;
-    min-width: 0;
-  }
-  .jobs {
-    gap: 2.9rem;
+  h2 {
+    font-size: var(--text-title);
+    letter-spacing: -0.045em;
+    line-height: 0.95;
+    margin-bottom: clamp(2rem, 5vw, 5rem);
   }
   article + article {
     border-top: 1px solid var(--rule);
-    padding-top: 2.85rem;
+    margin-top: clamp(2.5rem, 5vw, 5rem);
+    padding-top: clamp(2rem, 4vw, 4rem);
   }
-  header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.4rem 1rem;
-    flex-wrap: wrap;
+  .job {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 1.25rem clamp(2rem, 5vw, 5rem);
   }
-  header p {
-    color: var(--quiet);
-    font-size: 0.87em;
+  .job > div {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+  }
+  .job p:not(header p) {
+    max-width: 40em;
+  }
+  .job .lead {
+    max-width: 34em;
   }
   h3 {
     font-size: clamp(1.85rem, 2.75vw, 3rem);
+    margin-bottom: 0.6rem;
   }
   .position {
     color: var(--signal);
-    font-size: 0.97em;
-    font-weight: 510;
-    margin-top: -0.45rem;
+    font-weight: 540;
   }
-  article > p:not(.position),
-  .system p {
-    color: var(--ink);
-    max-width: 43em;
-  }
+
+  /* The graph fills the panel. The words lie over its left side. */
   .systems {
-    margin-top: 0.45rem;
-    background: color-mix(in srgb, var(--signal) 3%, var(--paper));
-    border: 1px solid var(--rule);
-    border-radius: 1rem;
-    padding: clamp(1rem, 2.2vw, 2.15rem);
+    --warn: #ffb27a;
+    position: relative;
+    margin-top: clamp(1.75rem, 3.5vw, 3.5rem);
+    background: radial-gradient(60% 75% at 69% 48%, #191d33, var(--paper));
+    color: var(--ink);
+    border-radius: 1.25rem;
+    overflow: clip;
+  }
+  .systems:not(.ready) {
+    padding: clamp(1.25rem, 3vw, 3rem);
+  }
+  .graph {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .graph:active {
+    cursor: grabbing;
+  }
+  .graph[hidden] {
+    display: none;
+  }
+  .ready .words {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    width: min(27rem, 40%);
+    min-height: min(46rem, 84svh);
+    padding: clamp(1.25rem, 2.4vw, 2.5rem);
+    padding-right: 0;
+    pointer-events: none;
+  }
+  .words :is(button, p, h4, dl) {
+    pointer-events: auto;
   }
   .selector:not([hidden]) {
     display: flex;
-    flex-wrap: wrap;
     gap: 0.46rem;
+    white-space: nowrap;
   }
-  .selector button {
+  .selector button,
+  .next {
+    min-height: 2.75rem;
+    padding: 0.4rem 0.95rem;
     background: none;
     color: var(--ink);
-    border-radius: 2rem;
     border: 1px solid color-mix(in srgb, var(--ink) 34%, var(--paper));
+    border-radius: 2rem;
     font: inherit;
-    font-size: clamp(0.82rem, 1.05vw, 1.05rem);
-    padding: 0.48rem 0.94rem;
+    font-size: 0.9375rem;
     cursor: pointer;
     transition:
       color 0.22s,
       background 0.22s;
   }
-  .selector button:hover {
+  .selector button:hover,
+  .next:hover {
     border-color: var(--signal);
   }
   .selector button[aria-pressed='true'] {
@@ -189,9 +252,8 @@ const systems = [
     border-color: var(--signal);
     color: var(--paper);
   }
-  .system {
-    margin-top: 1.6rem;
-    font-size: 0.96em;
+  .systems:not(.ready) .system + .system {
+    margin-top: 2rem;
   }
   .ready .system:not([hidden]) {
     animation: appear 0.35s ease both;
@@ -202,92 +264,121 @@ const systems = [
       transform: translateY(6px);
     }
   }
+  .topic {
+    color: var(--signal);
+  }
   .ready .topic {
     display: none;
   }
   h4 {
-    margin: 0;
-    font-weight: 540;
-    font-size: 1.27em;
-    letter-spacing: -0.026em;
-    line-height: 1.31;
+    margin: 0 0 0.75rem;
+    font-weight: 480;
+    font-size: clamp(1.35rem, 1.95vw, 1.9rem);
+    letter-spacing: -0.03em;
+    line-height: 1.18;
+    text-wrap: balance;
   }
-  .flow {
-    display: flex;
-    align-items: center;
-    gap: clamp(0.4rem, 0.8vw, 1rem);
-    margin: 1.18rem 0;
+  .system p:not(.topic) {
+    color: var(--quiet);
+    max-width: 40em;
+    font-size: 1rem;
+  }
+  .example {
+    margin-top: auto;
+    font-size: 0.9375rem;
+  }
+  .title {
     color: var(--signal);
-    font-size: 0.88em;
+    font-weight: 560;
   }
-  .flow i {
-    flex: 1;
-    height: 1px;
-    background: color-mix(in srgb, var(--signal) 55%, var(--paper));
-    position: relative;
-    min-width: 0.75rem;
+  [data-mode='1'] .title {
+    color: var(--warn);
   }
-  .flow i::before {
+  /* Tall enough for the longest example, so the page below never moves. */
+  dl {
+    display: grid;
+    align-content: start;
+    min-height: 11.4rem;
+    margin-block: 0.6rem 0.75rem;
+  }
+  dl :global(div) {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-block: 0.55rem;
+    border-top: 1px solid var(--rule);
+    line-height: 1.4;
+  }
+  dl :global(dt) {
+    color: var(--quiet);
+  }
+  /* The same marks as in the drawing. */
+  dl :global(:is(.obligation, .policy, .control))::before {
     content: '';
-    position: absolute;
-    right: 0;
-    top: -2px;
-    width: 5px;
-    height: 5px;
-    transform: rotate(45deg);
-    border-right: 1px solid var(--signal);
-    border-top: 1px solid var(--signal);
-  }
-  .flow i::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: -2px;
-    width: 5px;
-    height: 5px;
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: 0.6rem;
     background: var(--signal);
-    box-shadow: 0 0 9px #8fa4ff;
+    border-radius: 0.15rem;
+  }
+  dl :global(.obligation)::before {
+    background: var(--ink);
     border-radius: 50%;
-    animation: travel 0.72s 0.23s ease both;
   }
-  .flow i:nth-of-type(2)::after {
-    animation-delay: 0.94s;
+  dl :global(.control)::before {
+    background: none;
+    border: 1.5px solid var(--signal);
+    border-radius: 0;
+    rotate: 45deg;
+    scale: 0.9;
   }
-  @keyframes travel {
-    0% {
-      left: 0;
-      opacity: 0;
-    }
-    25%,
-    70% {
-      opacity: 1;
-    }
-    100% {
-      left: 100%;
-      opacity: 0;
-    }
+  .next {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
   }
-  @media (max-width: 540px) {
-    .flow {
-      font-size: 0.76em;
-      text-align: center;
+  .example .row {
+    gap: 0.5rem 1.1rem;
+  }
+  @media (max-width: 910px) {
+    .job {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ready {
+      display: flex;
+      flex-direction: column;
+    }
+    .ready .graph {
+      position: static;
+      order: 2;
+      height: clamp(21rem, 106vw, 32rem);
+    }
+    .ready .words {
+      display: contents;
+    }
+    .ready .selector {
+      padding: 1rem 1rem 1.25rem;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+    .ready .words > div[aria-live] {
+      order: 1;
+      padding-inline: 1.25rem;
+    }
+    .ready .example {
+      order: 3;
+      margin: 0;
+      padding: 0 1.25rem 1.25rem;
     }
     .selector button {
-      padding-inline: 0.65rem;
-      min-height: 39px;
+      padding-inline: clamp(0.5rem, 2.3vw, 0.95rem);
+      font-size: clamp(0.78rem, 3.25vw, 0.9375rem);
     }
   }
-  @media (max-width: 380px) {
-    .flow {
-      display: grid;
-      grid-template-columns: 1fr;
-      justify-items: start;
-      gap: 0.25rem;
-    }
-    .flow i {
-      width: 0.75rem;
-      transform: rotate(90deg);
-      margin: 0.35rem 0 0.35rem 0.7rem;
+  @media (max-width: 420px) {
+    dl :global(div) {
+      grid-template-columns: 7.2rem minmax(0, 1fr);
     }
   }
 </style>

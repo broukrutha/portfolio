@@ -7,14 +7,7 @@ gsap.registerPlugin(ScrollTrigger)
 
 /** Where each picture comes from, by the kind of group it is in. */
 const ENTRANCES: Record<string, gsap.TweenVars[]> = {
-  screen: [
-    { rotationX: 34, rotationY: -20, z: -260, y: 90 },
-    { z: 210, x: 70, y: 150, rotationY: -16 },
-  ],
-  screenRight: [
-    { rotationX: 34, rotationY: 20, z: -260, y: 90 },
-    { z: 210, x: -40, y: 190, rotationY: 18 },
-  ],
+  film: [{ rotationX: 30, z: -240, y: 90 }],
   photos: [
     { rotationY: 38, rotationX: 10, z: -320, x: -70 },
     { rotationY: -46, rotationX: 16, z: -520, x: 130, y: -50 },
@@ -42,7 +35,8 @@ export function depth(groups: Iterable<HTMLElement>) {
         // A phone is held close, so the same turn is made smaller there.
         const scale = wide ? 1 : 0.55
         gsap.set(group, { perspective: 1300 })
-        gsap.set(stage, { transformStyle: 'preserve-3d' })
+        stage.style.transformStyle = 'preserve-3d'
+        undo.push(() => stage.style.removeProperty('transform-style'))
         const arrive = gsap.timeline({
           defaults: { ease: 'power1.out', duration: 1 },
           scrollTrigger: {
@@ -59,25 +53,28 @@ export function depth(groups: Iterable<HTMLElement>) {
           arrive.from(layer, { ...start, force3D: true }, i * 0.12)
         })
         // Once it has passed the middle of the screen, the group tips back and away.
+        // The styles add this to the lean, so the two never fight over one transform.
         gsap.fromTo(
-          stage,
-          { rotationX: 0, z: 0 },
+          group,
+          { '--tip': 0, '--back': 0 },
           {
-            rotationX: -14 * scale,
-            z: -90 * scale,
+            '--tip': -14 * scale,
+            '--back': -90 * scale,
             ease: 'none',
             immediateRender: false,
             scrollTrigger: { trigger: group, start: 'center 34%', end: 'bottom top', scrub: 0.5 },
           },
         )
         if (!pointer) continue
+        // The larger the picture, the less it leans. A film also has text to read.
+        const reach = { film: 5, photos: 6.5 }[group.dataset['depth']!] ?? 13
         const turnX = gsap.quickTo(group, '--lean-x', { duration: 0.7, ease: 'power3' })
         const turnY = gsap.quickTo(group, '--lean-y', { duration: 0.7, ease: 'power3' })
         const lean = (event: PointerEvent) => {
           if (!moving()) return
           const box = group.getBoundingClientRect()
-          turnY(((event.clientX - box.left) / box.width - 0.5) * 13)
-          turnX(((event.clientY - box.top) / box.height - 0.5) * -10)
+          turnY(((event.clientX - box.left) / box.width - 0.5) * reach)
+          turnX(((event.clientY - box.top) / box.height - 0.5) * reach * -0.8)
         }
         const level = () => {
           turnX(0)

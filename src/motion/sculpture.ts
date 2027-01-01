@@ -21,7 +21,7 @@ const path = (kind: number, t: number): P => {
 }
 
 // Build one continuous tube as cross sections along the curve's tangent.
-function model(kind: number, ribs = 196, samples = 80) {
+function model(kind: number, ribs = 220, samples = 26) {
   const section: P[][] = []
   for (let i = 0; i < ribs; i++) {
     const t = (TAU * i) / ribs
@@ -31,8 +31,8 @@ function model(kind: number, ribs = 196, samples = 80) {
     const normal = unit(cross(tangent, [0, 0, 1]))
     const side = cross(normal, tangent)
     const angle = kind === 0 ? t * 2 + 0.4 : t * 2
-    const a = kind === 0 ? 1.28 : 1.31
-    const b = kind === 0 ? 0.66 : 0.87
+    const a = 0.4
+    const b = 0.05
     const ring: P[] = []
     for (let j = 0; j < samples; j++) {
       const s = (TAU * j) / samples
@@ -205,10 +205,13 @@ export function sculpture() {
         angles: [a, b, roll - 0.45 * late],
         place: [(2 * cx) / W - 1, 1 - (2 * cy) / H, (2 * unit) / W, (2 * unit) / H],
         untie,
-        girth: [6.3, Math.min(0.23 * H, 0.3 * W) / (W / 11.6)],
+        girth: [6.3, Math.min(0.2 * H, 0.27 * W) / (W / 11.6)],
         mouth: [(mx + 1) / 2, 0, heard * glide],
         time,
-        strands: Math.min(104, Math.round((rest.size * (w / W)) / 6)),
+        strands: [
+          Math.min(24, Math.round((rest.size * (w / W)) / 22)),
+          Math.min(88, Math.round((rest.size * (w / W)) / 7)),
+        ],
       })
     }
     if (ctx) {

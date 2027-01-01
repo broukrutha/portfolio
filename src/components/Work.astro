@@ -1,10 +1,7 @@
 ---
-import { Image } from 'astro:assets'
-import agentsStart from '../assets/agentsphere-start.jpg'
-import chat from '../assets/relay-chat.jpg'
-import desk from '../assets/relay-desk.jpg'
-import voiceHome from '../assets/voice-home.jpg'
-import voiceConsole from '../assets/voice-console.jpg'
+import Arrow from '../components/Arrow.astro'
+import Film from '../components/Film.astro'
+import Index from '../components/Index.astro'
 import Lines from '../components/Lines.astro'
 import { project } from '../data/projects'
 
@@ -30,45 +27,33 @@ const matches = [
       <p class="lead">{voice.summary}</p>
     </div>
     <Lines name="voice" />
-    <div class="wrap shown">
-      <figure class="duo" data-depth="screen">
-        <div class="turn">
-          <Image
-            src={voiceHome}
-            alt="The Calling Agent’s home screen. It says “A voice that listens” above buttons to start talking or open the chat."
-            widths={[640, 1100, 1600, 2560]}
-            sizes="(max-width: 910px) 92vw, 54vw"
-          />
-          <Image
-            src={voiceConsole}
-            alt="The voice agent’s console. It answers a typed question, names the document it used and shows that the whole turn took 463 milliseconds."
-            widths={[480, 900, 1600]}
-            sizes="(max-width: 910px) 50vw, 28vw"
-          />
-        </div>
-      </figure>
-      <div class="notes">
-        <p>
-          When a caller asks about EMI, speech recognition can write “E M I”. I joined the letters and
-          added context to each passage at upload time so the search can find the answer without another
-          model call during the conversation.
-        </p>
+    <div class="wrap">
+      <Film slug="voice-agent" />
+      <div class="facts">
         <div>
           <p class="number">82 of 83</p>
           <p>test questions returned the right passage, up from 79.</p>
           <p class="small quiet">Local ChromaDB benchmark for passage retrieval.</p>
         </div>
-        <div class="row">
+        <div>
+          <p>
+            When a caller asks about EMI, speech recognition can write “E M I”. I joined the letters and
+            added context to each passage at upload time so the search can find the answer without
+            another model call during the conversation.
+          </p>
+          <p class="small quiet">Built with {voice.builtWith.join(', ')}.</p>
+        </div>
+        <div class="links">
+          <a class="button" href={voice.demo} target="_blank" rel="noopener noreferrer">
+            Calling agent live demo <Arrow />
+          </a>
           <a class="link" href="/work/voice-agent/">
             Read the voice agent case study
           </a>
           <a class="link" href={voice.code}>
             Voice agent code
           </a>
-          <a class="link" href={voice.demo} target="_blank" rel="noopener noreferrer">
-            Calling agent live demo
-          </a>
-          <p class="small quiet hint">
+          <p class="small quiet">
             Try “What can you help me with?” Confirming an appointment makes a real booking.
           </p>
         </div>
@@ -82,45 +67,34 @@ const matches = [
       <h2 id="relay">{relay.name}</h2>
       <p class="lead">{relay.summary}</p>
     </div>
-    <div class="wrap shown flip">
-      <div class="notes">
-        <p>
-          The courier accepts a booking, then its reply never arrives. Sending the request again could
-          book the parcel twice. Relay checks the shipment first and only retries if there’s no booking.
-        </p>
+    <div class="wrap">
+      <Film slug="relay" flip />
+      <div class="facts">
         <div>
           <p class="number">300 of 300</p>
           <p>replayed chats ended correctly, with 224 courier replies dropped on purpose.</p>
           <p class="small quiet">The local simulation used 130 distinct conversations.</p>
         </div>
-        <div class="row">
+        <div>
+          <p>
+            The courier accepts a booking, then its reply never arrives. Sending the request again could
+            book the parcel twice. Relay checks the shipment first and only retries if there’s no
+            booking.
+          </p>
+          <p class="small quiet">Built with {relay.builtWith.join(', ')}.</p>
+        </div>
+        <div class="links">
+          <a class="button" href={relay.demo} target="_blank" rel="noopener noreferrer">
+            Relay live demo <Arrow />
+          </a>
           <a class="link" href="/work/relay/">
             Read the Relay case study
-          </a>
-          <a class="link" href={relay.demo} target="_blank" rel="noopener noreferrer">
-            Relay live demo
           </a>
           <a class="link" href={relay.code}>
             Relay code
           </a>
         </div>
       </div>
-      <figure class="pair" data-depth="screenRight">
-        <div class="turn">
-          <Image
-            src={desk}
-            alt="Relay’s operations desk, with a confirmed chat and the shipment’s record."
-            widths={[640, 1100, 1600]}
-            sizes="(max-width: 910px) 92vw, 54vw"
-          />
-          <Image
-            src={chat}
-            alt="The customer’s side on a phone. Relay reads the date back before it books."
-            widths={[390, 780]}
-            sizes="(max-width: 910px) 25vw, 14vw"
-          />
-        </div>
-      </figure>
     </div>
   </section>
 
@@ -130,29 +104,23 @@ const matches = [
       <p class="lead">{agents.summary}</p>
     </div>
     <Lines name="lanes" />
-    <div class="wrap shown">
-      <figure data-depth="screen">
-        <div class="turn">
-          <Image
-            src={agentsStart}
-            alt="AgentSphere’s start screen. It asks what your agents should work on, above a box to describe the task."
-            widths={[640, 1100, 1600, 2560]}
-            sizes="(max-width: 910px) 92vw, 54vw"
-          />
-        </div>
-      </figure>
-      <div class="notes">
-        <p>
-          Research, design and coding agents can work for several minutes. I made the server responsible
-          for each run and saved every completed step in PostgreSQL.
-        </p>
+    <div class="wrap">
+      <Film slug="agentsphere" />
+      <div class="facts">
         <div>
           <p class="number">Close the tab</p>
           <p>The agents keep working. A new tab picks up the events it missed.</p>
           <p class="small quiet">Tools that change data still wait for your approval.</p>
         </div>
-        <div class="row">
-          <a class="link" href="/work/agentsphere/">
+        <div>
+          <p>
+            Research, design and coding agents can work for several minutes. I made the server
+            responsible for each run and saved every completed step in PostgreSQL.
+          </p>
+          <p class="small quiet">Built with {agents.builtWith.join(', ')}.</p>
+        </div>
+        <div class="links">
+          <a class="button" href="/work/agentsphere/">
             Read the AgentSphere case study
           </a>
           <a class="link" href={agents.code}>
@@ -164,10 +132,16 @@ const matches = [
   </section>
 
   <section class="scene portrait" aria-labelledby="pixvault">
-    <div class="wrap">
-      <div class="text">
+    <div class="wrap top">
+      <div>
         <h2 id="pixvault">{pixvault.name}</h2>
         <p class="lead">{pixvault.summary}</p>
+      </div>
+      <Lines name="face" />
+    </div>
+    <div class="wrap">
+      <Film slug="pixvault" flip />
+      <div class="facts">
         <table>
           <caption>Portraits ArcFace still matched after JPEG compression</caption>
           <thead>
@@ -192,12 +166,18 @@ const matches = [
             ))}
           </tbody>
         </table>
-        <p class="small quiet">
-          At balanced strength, dlib matched none of the five portraits. This is a small sample, and
-          stronger settings can leave visible marks.
-        </p>
-        <div class="row">
-          <a class="link" href="/work/pixvault/">
+        <div>
+          <p>
+            PixVault tests every result with two recognition models. At balanced strength, dlib matched
+            none of the five portraits.
+          </p>
+          <p class="small quiet">
+            This is a small sample, and stronger settings can leave visible marks.
+          </p>
+          <p class="small quiet">Built with {pixvault.builtWith.join(', ')}.</p>
+        </div>
+        <div class="links">
+          <a class="button" href="/work/pixvault/">
             Read the PixVault case study
           </a>
           <a class="link" href={pixvault.code}>
@@ -205,9 +185,10 @@ const matches = [
           </a>
         </div>
       </div>
-      <Lines name="face" />
     </div>
   </section>
+
+  <Index />
 </div>
 
 <script>
@@ -234,13 +215,7 @@ const matches = [
     margin-bottom: clamp(2.5rem, 6vw, 6rem);
   }
 
-  .top,
-  .shown {
-    position: relative;
-    z-index: 1;
-  }
-
-  /* Project scenes */
+  /* Each project: what it is, a drawing of the idea, the product in use, then the facts. */
   .scene {
     padding-block: var(--scene);
     background: var(--paper);
@@ -255,6 +230,8 @@ const matches = [
   }
 
   .top {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: 1.25rem clamp(2rem, 5vw, 5rem);
@@ -265,70 +242,47 @@ const matches = [
     margin-block: clamp(2rem, 4vw, 4rem);
   }
 
-  /* The real product next to the facts about it. */
-  .shown {
+  .facts {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(max-content, 3fr);
     gap: 2rem clamp(2rem, 5vw, 5rem);
-    align-items: center;
+    align-items: start;
+    margin-top: clamp(2.25rem, 4.5vw, 4.5rem);
+    padding-top: clamp(1.5rem, 2.2vw, 2.25rem);
+    border-top: 1px solid var(--rule);
   }
 
-  .flip {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  .facts .small {
+    margin-top: 0.6rem;
   }
 
-  .notes {
-    display: grid;
-    gap: 1.6rem;
+  .links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
   }
 
-  .shown img {
-    width: 100%;
-    border: 1px solid var(--rule);
-    border-radius: 0.6rem;
+  /* Takes the width of the links, and never asks for more. */
+  .links .small {
+    width: 0;
+    min-width: 100%;
   }
 
-  /* A second screen floats in front of the first. */
-  .pair,
-  .duo {
-    padding-bottom: 9%;
-  }
-
-  .turn {
-    position: relative;
-    transform: rotateX(calc(var(--lean-x, 0) * 1deg)) rotateY(calc(var(--lean-y, 0) * 1deg));
-  }
-
-  .turn img + img {
-    position: absolute;
-    right: 4%;
-    bottom: -13%;
-    width: 26%;
-    border: 0.45rem solid var(--paper);
-    border-radius: 1rem;
-  }
-
-  .duo img + img {
-    right: -3%;
-    bottom: -16%;
-    width: 56%;
-    border: 1px solid var(--rule);
-    border-radius: 0.6rem;
-    box-shadow: 0 1.5rem 3rem -1rem #1a37c440;
+  .links .button {
+    gap: 0.8rem;
+    margin-bottom: 0.35rem;
+    white-space: nowrap;
   }
 
   .number {
-    font-size: clamp(2.25rem, 4.6vw, 4.5rem);
-    font-stretch: 112%;
-    font-weight: 620;
+    font-size: clamp(2.25rem, 4.1vw, 4.25rem);
+    font-stretch: 108%;
+    font-weight: 480;
     letter-spacing: -0.045em;
     line-height: 1;
     color: var(--signal);
-    margin-bottom: 0.5rem;
-  }
-
-  .notes .small {
-    margin-top: 0.4rem;
+    margin-bottom: 0.7rem;
   }
 
   .night {
@@ -339,24 +293,18 @@ const matches = [
     margin-block: clamp(2rem, 4vw, 4rem);
   }
 
-  .hint {
-    width: 100%;
-    margin-top: 0;
-  }
-  .portrait .wrap {
-    display: grid;
+  .portrait .top {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: clamp(2rem, 5vw, 5rem);
     align-items: center;
+    margin-bottom: clamp(1.5rem, 3vw, 3rem);
+  }
+
+  .portrait .lead {
+    margin-top: 1.5rem;
   }
 
   .portrait :global(.lines) {
     width: calc(100% + var(--gutter));
-  }
-
-  .text {
-    display: grid;
-    gap: 1.5rem;
   }
 
   table {
@@ -367,12 +315,11 @@ const matches = [
   caption {
     padding-bottom: 0.6rem;
     text-align: left;
-    font-weight: 560;
+    font-weight: 540;
   }
 
   thead th {
     font-size: var(--text-small);
-    font-weight: 400;
     color: var(--quiet);
   }
 
@@ -386,13 +333,13 @@ const matches = [
 
   .dots {
     display: inline-flex;
-    gap: 0.3rem;
-    margin-right: 0.9rem;
+    gap: 0.25rem;
+    margin-right: 0.8rem;
   }
 
   .dots i {
-    width: 0.8rem;
-    height: 0.8rem;
+    width: 0.7rem;
+    height: 0.7rem;
     border: 1.5px solid var(--signal);
     border-radius: 50%;
   }
@@ -401,39 +348,35 @@ const matches = [
     background: var(--signal);
   }
 
-  @media (max-width: 910px) {
-    .shown {
-      grid-template-columns: minmax(0, 1fr);
+  @media (max-width: 1100px) {
+    .facts {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
-  }
-  @media (min-width: 701px) and (max-width: 900px) {
-    .scene {
-      font-size: clamp(0.94rem, 1.9vw, 1.0625rem);
+    .links {
+      grid-column: 1 / -1;
+      flex-flow: row wrap;
+      align-items: center;
+      gap: 0.25rem 1.5rem;
     }
-    .scene .lead {
-      font-size: clamp(1.15rem, 2.44vw, 1.4rem);
-    }
-    .scene .small {
-      font-size: 0.9rem;
-    }
-    .number {
-      font-size: 4.6vw;
-    }
-    .row {
-      column-gap: 1.1rem;
+    .links .small {
+      width: 100%;
+      margin: 0;
     }
   }
   @media (max-width: 700px) {
     .top,
-    .portrait .wrap {
+    .portrait .top,
+    .facts {
       grid-template-columns: minmax(0, 1fr);
     }
     .scene h2 {
       font-size: clamp(2.25rem, 11.4vw, 4.75rem);
     }
-    .row {
+    .links {
       column-gap: 1.2rem;
-      row-gap: 0.1rem;
+    }
+    .links .button {
+      white-space: normal;
     }
     .portrait :global(.lines) {
       width: calc(100% + 2 * var(--gutter));
@@ -447,14 +390,6 @@ const matches = [
     }
     .scene + .portrait {
       padding-top: 0;
-    }
-    .dots i {
-      width: 0.66rem;
-      height: 0.66rem;
-    }
-    .dots {
-      gap: 0.21rem;
-      margin-right: 0.6rem;
     }
   }
 </style>

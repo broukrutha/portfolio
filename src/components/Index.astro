@@ -1,0 +1,156 @@
+---
+import { getImage } from 'astro:assets'
+import Arrow from './Arrow.astro'
+import { films } from '../data/films'
+import { projects } from '../data/projects'
+
+const rows = await Promise.all(
+  projects.map(async ({ slug, name, brief, builtWith, demo, code }) => ({
+    name,
+    brief,
+    builtWith,
+    demo,
+    code,
+    href: `/work/${slug}/`,
+    picture: (await getImage({ src: films[slug].wide.still, format: 'webp', width: 640 })).src,
+  })),
+)
+---
+
+<section class="wrap index" aria-labelledby="all-projects">
+  <h2 id="all-projects">All projects</h2>
+  <ul>
+    {rows.map(({ name, brief, builtWith, demo, code, href, picture }) => (
+      <li data-picture={picture}>
+        <h3>
+          <a href={href}>{name}</a>
+        </h3>
+        <p>{brief}</p>
+        <p class="small quiet">{builtWith.join(', ')}</p>
+        <p class="go">
+          {demo && (
+            <a
+              class="link"
+              href={demo}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${name}, demo`}
+            >
+              Demo
+            </a>
+          )}
+          <a class="link" href={code} aria-label={`${name}, code`}>
+            Code
+          </a>
+        </p>
+      </li>
+    ))}
+    <li>
+      <h3>
+        <a href="https://github.com/broukrutha/AgroShield">
+          AgroShield <Arrow />
+        </a>
+      </h3>
+      <p>Lets farmers see the fertilizer a shop has in stock, book it online and report problems.</p>
+      <p class="small quiet">Python, Flask, SQLite</p>
+      <p class="go">
+        <a class="link" href="https://github.com/broukrutha/AgroShield" aria-label="AgroShield, code">
+          Code
+        </a>
+      </p>
+    </li>
+  </ul>
+  <div class="peek" aria-hidden="true"></div>
+</section>
+<script>
+  import { peek } from '../motion/peek'
+  peek(document.querySelector<HTMLElement>('.index')!)
+</script>
+<style>
+  .index {
+    position: relative;
+    padding-block: var(--scene);
+  }
+  h2 {
+    font-size: clamp(2.1rem, 4.2vw, 4.25rem);
+    letter-spacing: -0.04em;
+    margin-bottom: clamp(1.5rem, 3vw, 3rem);
+  }
+  ul {
+    list-style: none;
+  }
+  li {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr) 8rem;
+    gap: 0.35rem clamp(1.25rem, 3vw, 3rem);
+    align-items: baseline;
+    padding-block: clamp(1rem, 1.5vw, 1.5rem);
+    border-top: 1px solid var(--rule);
+  }
+  li:last-child {
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 {
+    font-size: clamp(1.35rem, 2.1vw, 2.1rem);
+    transition: translate 0.35s cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  h3 a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+  }
+  h3 a :global(span) {
+    font-size: 0.6em;
+  }
+  /* The whole row leads to the case study. */
+  h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .go {
+    position: relative;
+    display: flex;
+    gap: 1.25rem;
+    justify-content: flex-end;
+    margin-block: -0.5rem;
+  }
+  li:hover h3 {
+    translate: 0.6rem 0;
+    color: var(--signal);
+  }
+  .peek {
+    position: fixed;
+    z-index: 5;
+    left: 0;
+    top: 0;
+    width: 20rem;
+    aspect-ratio: 1.6;
+    overflow: clip;
+    border: 1px solid var(--rule);
+    border-radius: 0.75rem;
+    background: var(--rule) center / cover;
+    box-shadow: 0 1.5rem 3rem -1.25rem color-mix(in srgb, var(--signal) 45%, transparent);
+    pointer-events: none;
+    visibility: hidden;
+  }
+  @media (max-width: 1000px) {
+    li {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+    .go {
+      justify-content: flex-start;
+    }
+  }
+  @media (max-width: 600px) {
+    li {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: 1.1rem;
+    }
+    .go {
+      margin-block: 0;
+    }
+  }
+</style>

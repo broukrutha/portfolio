@@ -63,7 +63,7 @@ in vec3 world;
 in vec3 normal;
 in vec2 uv;
 uniform float time;
-uniform float strands;
+uniform vec2 strands;   // how many lines run along the knot, and along the voice
 uniform float untie;
 out vec4 pixel;
 float stripe(float x,float w){return exp(-abs(x)/w);}
@@ -80,10 +80,14 @@ void main() {
   // Use the screen-space width of a strand to filter the distant folds.
   vec3 ink=vec3(.137,.275,.925);
   vec3 paper=vec3(.98,.98,.973);
-  float fibers=uv.y*strands;
-  float footprint=fwidth(fibers);
-  float fade=1.-smoothstep(.22,.8,footprint);
-  float strand=pow(.5+.5*cos(fibers*6.2831853),4.);
+  // The voice has more skin than the thin knot, so more lines run along it.
+  vec2 fibers=uv.y*strands;
+  vec2 footprint=fwidth(fibers);
+  vec2 clear=1.-smoothstep(vec2(.22),vec2(.8),footprint);
+  vec2 both=pow(.5+.5*cos(fibers*6.2831853),vec2(4.));
+  float opened=smoothstep(.1,.7,untie);
+  float fade=mix(clear.x,clear.y,opened);
+  float strand=mix(both.x,both.y,opened);
   float grooves=mix(.29,strand,fade);
   float facing=pow(rim,1.7);
   float reflection=stripe(key-.57,.18)+.72*stripe(side-.35,.11)+.4*stripe(glint+.41,.12);
@@ -122,6 +126,13 @@ function spine(k: number, t: number): Point {
   return [0.92 * (sin(t) + 2 * sin(2 * t)), 0.92 * (cos(t) - 2 * cos(2 * t)), 1.1 * sin(3 * t)]
 }
 
+/** Half the width and half the height of the ribbon, for each of the three closed forms. */
+const SECTION = [
+  [0.33, 0.035],
+  [0.34, 0.035],
+  [0.31, 0.035],
+] as const
+
 function geometry(rows: number, sides: number) {
   const stride = 20
   const vertices = new Float32Array((rows + 1) * (sides + 1) * stride)
@@ -135,8 +146,7 @@ function geometry(rows: number, sides: number) {
       const right = unit(cross(dir, [0, 0, 1]))
       const up = cross(right, dir)
       const angle = k === 0 ? 2 * t + 0.28 : t * 2 + 0.83
-      const a = k === 0 ? 1.02 : k === 1 ? 1.11 : 0.78
-      const b = k === 0 ? 0.4 : k === 1 ? 0.26 : 0.49
+      const [a, b] = SECTION[k]!
       for (let j = 0; j <= sides; j++) {
         const u = (2 * PI * j) / sides
         const x = a * cos(u) * cos(angle) - b * sin(u) * sin(angle)
@@ -184,7 +194,8 @@ export interface Pose {
   girth: number[]
   mouth: number[]
   time: number
-  strands: number
+  /** Lines along the knot, then along the voice. Both are whole numbers, so the pattern has no seam. */
+  strands: number[]
 }
 
 export function ribbon(canvas: HTMLCanvasElement) {
@@ -233,7 +244,7 @@ export function ribbon(canvas: HTMLCanvasElement) {
     gl.uniform3fv(mouth, pose.mouth)
     gl.uniform1f(untie, pose.untie)
     gl.uniform1f(clock, pose.time)
-    gl.uniform1f(strands, pose.strands)
+    gl.uniform2fv(strands, pose.strands)
     gl.drawElements(gl.TRIANGLES, triangles.length, gl.UNSIGNED_SHORT, 0)
   }
 }
