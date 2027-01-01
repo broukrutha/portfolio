@@ -1,16 +1,19 @@
 import { defineConfig } from '@playwright/test'
+
+const port = 4181
+
 export default defineConfig({
   testDir: './tests',
-  workers: 1,
-  timeout: 45000,
+  fullyParallel: true,
+  workers: 3,
+  timeout: 30_000,
   use: {
-    baseURL: 'http://127.0.0.1:4181',
-    viewport: { width: 1366, height: 850 },
-    reducedMotion: 'reduce',
-    launchOptions: { executablePath: process.env.CHROMIUM_PATH },
+    baseURL: `http://127.0.0.1:${port}`,
+    viewport: { width: 1366, height: 768 },
+    launchOptions: process.env['CHROMIUM_PATH'] ? { executablePath: process.env['CHROMIUM_PATH'] } : {},
   },
   webServer: {
-    command: 'npm run preview -- --host 127.0.0.1 --port 4181 --strictPort',
-    url: 'http://127.0.0.1:4181',
+    command: `npm run preview -- --host 127.0.0.1 --port ${port} --ignore-lock`,
+    url: `http://127.0.0.1:${port}`,
   },
 })
