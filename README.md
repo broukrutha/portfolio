@@ -41,7 +41,7 @@ The build checks the types and writes a static site to `dist/`. The tests run ag
 
 ## Where things are
 
-- `src/components/Hero.astro`, `Work.astro` and `Experience.astro` contain the homepage sections.
+- `src/components/Hero.astro`, `Work.astro`, `Experience.astro` and `Session.astro` contain the homepage sections.
 - `src/motion/` contains the GSAP entrance, WebGL surface, star trails, motion controls and navigation.
 - `src/lines/animate.ts` controls the illustrated case study covers.
 - `src/lines/shapes.ts` holds the line shapes. Each is a function from a line, a position along it and a time to a point, so any shape can turn into any other.
@@ -52,4 +52,4 @@ The build checks the types and writes a static site to `dist/`. The tests run ag
 
 ## Credits
 
-Built with [Astro](https://astro.build) and [GSAP](https://gsap.com). The typeface is a smaller copy of [Mona Sans](https://github.com/github/mona-sans) under the SIL Open Font License. See [`src/fonts`](src/fonts). The face comes from PixVault's engraved face, which was built from [MediaPipe's](https://github.com/google-ai-edge/mediapipe) generic face model (Apache 2.0). The portrait in the PixVault screenshot is a public-domain NASA photo.
+Built with [Astro](https://astro.build) and [GSAP](https://gsap.com). The typeface is a smaller copy of [Mona Sans](https://github.com/github/mona-sans) under the SIL Open Font License. See [`src/fonts`](src/fonts). The face comes from PixVault's engraved face, which was built from [MediaPipe's](https://github.com/google-ai-edge/mediapipe) generic face model (Apache 2.0). The portrait in the PixVault screenshot is a public-domain NASA photo. The photos of the school session come from [my LinkedIn post](https://www.linkedin.com/posts/broukrutha-ranga_artificialintelligence-aiineducation-edtech-activity-7473610390380269569-_gTO), and the photo of the NOVUS trophy from a teammate’s post.

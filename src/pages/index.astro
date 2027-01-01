@@ -1,8 +1,11 @@
 ---
+import { Image } from 'astro:assets'
+import trophy from '../assets/novus-trophy.jpg'
 import Lines from '../components/Lines.astro'
 import Hero from '../components/Hero.astro'
 import Work from '../components/Work.astro'
 import Experience from '../components/Experience.astro'
+import Session from '../components/Session.astro'
 import { links } from '../data/projects'
 import Page from '../layouts/Page.astro'
 ---
@@ -14,9 +17,22 @@ import Page from '../layouts/Page.astro'
   <Hero />
   <Work />
   <Experience />
+  <Session />
 
-  <section id="about" class="wrap plain" aria-labelledby="about-title">
-    <h2 id="about-title">About</h2>
+  <section id="about" class="wrap plain about" aria-labelledby="about-title">
+    <div class="side">
+      <h2 id="about-title">About</h2>
+      <figure>
+        <Image
+          src={trophy}
+          alt="A hand holds up the wooden runner-up trophy of the NOVUS 24-hour hackathon in front of Malla Reddy University."
+          widths={[400, 800]}
+          sizes="(max-width: 910px) 60vw, 24vw"
+          data-reveal
+        />
+        <figcaption class="small">The NOVUS trophy, for the first PixVault.</figcaption>
+      </figure>
+    </div>
     <div>
       <p class="lead">
         I’m a final-year computer science student in Hyderabad. I like tracing a wrong answer or a long
@@ -32,16 +48,16 @@ import Page from '../layouts/Page.astro'
           9.75 out of 10, 2024.
         </li>
         <li>
-          <strong>Second prize, NOVUS 2024</strong> for the first version of PixVault, among more than
-          120 teams.
+          <strong>Second prize, NOVUS 2024</strong> My team built the first version of PixVault in this
+          24-hour hackathon, against more than 100 other teams.
         </li>
         <li>
           <strong>Top 1% on NPTEL</strong> in The Joy of Computing using Python from IIT Madras, with
           98%.
         </li>
         <li>
-          <strong>Workshop for school teachers</strong> on using AI to plan lessons and assessments, June
-          2026.
+          <strong>Finalist, CBIT Women Ideathon 1.0</strong> In a team of five, among more than 700
+          participants.
         </li>
       </ul>
     </div>
@@ -74,6 +90,39 @@ import Page from '../layouts/Page.astro'
 </Page>
 
 <style>
+  /* The heading and the trophy travel together while the list scrolls. */
+  .side {
+    position: sticky;
+    top: calc(var(--header) + 1.5rem);
+    align-self: start;
+  }
+  .side h2 {
+    position: static;
+  }
+  figure {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 21rem;
+    margin-top: 2rem;
+    color: var(--quiet);
+  }
+  figure img {
+    width: 100%;
+    border-radius: 0.6rem;
+  }
+  @media (max-width: 910px) {
+    .about {
+      display: flex;
+      flex-direction: column;
+    }
+    .side {
+      display: contents;
+    }
+    figure {
+      order: 1;
+      max-width: 18rem;
+    }
+  }
   ul {
     display: grid;
     gap: 1.2rem;

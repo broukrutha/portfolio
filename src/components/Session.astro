@@ -1,0 +1,120 @@
+---
+import { Image } from 'astro:assets'
+import board from '../assets/session-board.jpg'
+import room from '../assets/session-room.jpg'
+import speakers from '../assets/session-speakers.jpg'
+import { links } from '../data/projects'
+---
+
+<section class="wrap session" aria-labelledby="session">
+  <div class="text">
+    <h2 id="session">An AI session for school teachers</h2>
+    <div>
+      <p class="lead">
+        In June 2026 I visited a school as an AI speaker, to show teachers how AI can help them plan
+        lessons, write assessments and build presentations.
+      </p>
+      <p>
+        We worked through CRISPE, a method for writing prompts that starts with context. Less time on
+        repetitive work leaves more for the students.
+      </p>
+      <a class="link" href={links.session}>
+        Read my LinkedIn post about the day
+      </a>
+    </div>
+  </div>
+  <div class="photos">
+    <Image
+      src={room}
+      alt="A selfie with the speakers in front and a classroom full of smiling teachers behind them, many with their thumbs up."
+      widths={[480, 800]}
+      sizes="(max-width: 910px) 92vw, 54vw"
+      data-reveal
+    />
+    <Image
+      src={board}
+      alt="A speaker explains the letters C R I S P E on a blackboard dated 11 June 2026. Next to the first letter it says Context."
+      widths={[480, 1080]}
+      sizes="(max-width: 910px) 46vw, 38vw"
+      data-reveal
+    />
+    <Image
+      src={speakers}
+      alt="Two of the speakers at the front of the room, one behind a laptop and one talking into a microphone."
+      widths={[480, 1080]}
+      sizes="(max-width: 910px) 46vw, 38vw"
+      data-reveal
+    />
+  </div>
+</section>
+
+<script>
+  import { reveal } from '../motion/reveal'
+  reveal(document.querySelectorAll<HTMLElement>('[data-reveal]'))
+</script>
+
+<style>
+  .session {
+    padding-block: clamp(3.5rem, 7.5vw, 8rem);
+    border-top: 1px solid var(--rule);
+  }
+
+  .text {
+    display: grid;
+    grid-template-columns: minmax(0, 34fr) minmax(0, 60fr);
+    gap: 6%;
+  }
+
+  h2 {
+    font-size: clamp(2.2rem, 3.9vw, 4.2rem);
+  }
+
+  .text div {
+    display: grid;
+    gap: 0.9rem;
+    justify-items: start;
+  }
+
+  .photos {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: clamp(0.5rem, 1vw, 1rem);
+    margin-top: clamp(2rem, 4vw, 4rem);
+  }
+
+  .photos img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 20%;
+    border-radius: 0.6rem;
+  }
+
+  .photos img:first-child {
+    grid-row: span 2;
+    aspect-ratio: 4 / 3;
+  }
+
+  @media (max-width: 910px) {
+    .text {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+    }
+
+    .photos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto;
+    }
+
+    /* Keep the speaker and the whole word on the blackboard in the small crop. */
+    .photos img {
+      aspect-ratio: 4 / 3;
+      object-position: 0 20%;
+    }
+
+    .photos img:first-child {
+      grid-area: auto / span 2;
+    }
+  }
+</style>

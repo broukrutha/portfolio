@@ -138,6 +138,39 @@ test('Relay links to its live demo from the home page and the case study', async
   }
 })
 
+test('the school session shows its photos and links to the post', async ({ page }) => {
+  await page.goto('/')
+  const session = page.getByRole('region', { name: 'An AI session for school teachers' })
+  for (const name of [/classroom full of smiling teachers/, /blackboard/, /microphone/]) {
+    const photo = session.getByRole('img', { name })
+    await photo.scrollIntoViewIfNeeded()
+    await expect
+      .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(300)
+    // The opening movement ends with the whole photo on show.
+    await expect(photo).toHaveCSS('clip-path', 'none')
+  }
+  await expect(session.getByRole('link')).toHaveAttribute(
+    'href',
+    /linkedin\.com\/posts\/broukrutha-ranga_/,
+  )
+})
+
+test('each project scene shows its real screen', async ({ page }) => {
+  await page.goto('/')
+  for (const name of [
+    /voice agent’s console/,
+    /Relay’s operations desk/,
+    /AgentSphere’s start screen/,
+  ]) {
+    const screen = page.getByRole('img', { name })
+    await screen.scrollIntoViewIfNeeded()
+    await expect
+      .poll(() => screen.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(300)
+  }
+})
+
 test('the résumé is a PDF', async ({ page, request }) => {
   await page.goto('/')
   const href = await page.getByRole('link', { name: 'Résumé (PDF)' }).first().getAttribute('href')
