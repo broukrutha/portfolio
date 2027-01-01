@@ -1,6 +1,6 @@
 import { ROUTE_GAP, shapes, type ShapeName } from './shapes.ts'
 
-interface Still {
+export interface Still {
   shape: ShapeName
   width: number
   height: number
@@ -33,9 +33,9 @@ export const stills = {
 
 export type StillName = keyof typeof stills
 
-const MOMENT = 1.2
+export const MOMENT = 1.2
 
-const COLOUR = { day: '#2346ec', night: '#8fa4ff' }
+export const COLOUR = { day: '#2346ec', night: '#8fa4ff' }
 
 /** Draw one shape as a standalone SVG file. Coordinates are tenths of a unit, which keeps them short. */
 export function drawStill(name: StillName): string {

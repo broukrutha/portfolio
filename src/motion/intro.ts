@@ -19,7 +19,8 @@ export function intro() {
       gsap
         .timeline({ defaults: { ease: 'power3.out', clearProps: 'transform,opacity' } })
         .from(letters, { yPercent: 76, rotation: 3, opacity: 0, duration: 0.82, stagger: 0.031 }, 0)
-        .from('.role,.pitch,.actions a', { opacity: 0.1, y: 14, stagger: 0.075, duration: 0.78 }, 0.1)
+        .from('.role,.actions a', { opacity: 0.1, stagger: 0.125, duration: 0.78 }, 0.1)
+        .from('.pitch', { opacity: 0.1, y: 14, duration: 0.78 }, 0.17)
         .from(
           '#knot',
           { opacity: 0.14, scale: 1.26, rotation: -19, duration: 1.55, ease: 'power4.out' },

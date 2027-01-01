@@ -137,13 +137,13 @@ const systems = [
   }
   article > p:not(.position),
   .system p {
-    color: #bdc6d1;
+    color: var(--ink);
     max-width: 43em;
   }
   .systems {
     margin-top: 0.45rem;
-    background: linear-gradient(134deg, #101c2a, #080d14);
-    border: 1px solid #253242;
+    background: color-mix(in srgb, var(--signal) 3%, var(--paper));
+    border: 1px solid var(--rule);
     border-radius: 1rem;
     padding: clamp(1rem, 2.2vw, 2.15rem);
   }
@@ -156,7 +156,7 @@ const systems = [
     background: none;
     color: var(--ink);
     border-radius: 2rem;
-    border: 1px solid #ffffff38;
+    border: 1px solid color-mix(in srgb, var(--ink) 34%, var(--paper));
     font: inherit;
     font-size: clamp(0.82rem, 1.05vw, 1.05rem);
     padding: 0.48rem 0.94rem;
@@ -207,7 +207,7 @@ const systems = [
   .flow i {
     flex: 1;
     height: 1px;
-    background: #405574;
+    background: color-mix(in srgb, var(--signal) 55%, var(--paper));
     position: relative;
     min-width: 0.75rem;
   }
@@ -229,8 +229,8 @@ const systems = [
     top: -2px;
     width: 5px;
     height: 5px;
-    background: #e0faff;
-    box-shadow: 0 0 9px #6fcbff;
+    background: var(--signal);
+    box-shadow: 0 0 9px #8fa4ff;
     border-radius: 50%;
     animation: travel 0.72s 0.23s ease both;
   }

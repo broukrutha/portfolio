@@ -30,6 +30,7 @@ export function navigation() {
   })
   matchMedia('(max-width:760px)').addEventListener('change', () => toggle())
   let frame = 0
+  let lastScroll = scrollY
   function mark() {
     frame = 0
     const bottom = document.documentElement.scrollHeight - innerHeight
@@ -43,6 +44,10 @@ export function navigation() {
           )
     header.style.setProperty('--read', String(Math.max(0, Math.min(1, scrollY / Math.max(1, bottom)))))
     header.classList.toggle('docked', scrollY > 32)
+    if (Math.abs(scrollY - lastScroll) > 6 || scrollY < 10) {
+      header.classList.toggle('away', scrollY > lastScroll && scrollY > 140)
+      lastScroll = scrollY
+    }
     links.forEach((a, i) => {
       if (current === i) a.setAttribute('aria-current', 'location')
       else a.removeAttribute('aria-current')

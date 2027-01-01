@@ -5,7 +5,7 @@ export function flight(canvas: HTMLCanvasElement) {
   if (!p) return
   let seed = 75
   const random = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296
-  const particles = Array.from({ length: 1500 }, (_, i) => ({
+  const particles = Array.from({ length: 860 }, (_, i) => ({
     depth: random(),
     angle: random() * Math.PI * 2,
     radius: 0.085 + random() * 0.78,
@@ -14,7 +14,7 @@ export function flight(canvas: HTMLCanvasElement) {
     tint: Math.floor(random() * 3),
     speed: 0.48 + random() * 0.83,
   }))
-  const colors = ['#ddfdff', '#87aefb', '#6bcaff']
+  const colors = ['#2346ec', '#8fa4ff', '#2346ec']
   const resize = () => {
     const ratio = Math.min(devicePixelRatio, 1.3)
     const w = Math.round(canvas.clientWidth * ratio),

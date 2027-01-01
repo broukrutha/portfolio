@@ -82,7 +82,7 @@ function draw(
   ctx.lineWidth = size * 0.021
   for (const { ring, z } of lines) {
     const depth = Math.max(0, Math.min(1, 0.5 + z * 0.19))
-    ctx.strokeStyle = `rgba(145,213,255,${0.44 + depth * 0.48})`
+    ctx.strokeStyle = `rgba(35,70,236,${0.32 + depth * 0.52})`
 
     ctx.stroke(ring)
   }

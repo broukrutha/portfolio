@@ -36,13 +36,9 @@ in vec3 world;
 in vec3 normal;
 in vec2 uv;
 uniform float time;
+uniform float strands;
 out vec4 pixel;
 float stripe(float x,float w){return exp(-abs(x)/w);}
-float hash(vec2 p){
-  vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
-  q+=dot(q,q.yzx+33.33);
-  return fract((q.x+q.y)*q.z);
-}
 void main() {
   vec3 v=normalize(vec3(0.,0.,18.86)-world);
   vec3 n=normalize(normal);
@@ -52,30 +48,25 @@ void main() {
   float key=dot(r,normalize(vec3(.32,.96,.32)));
   float side=dot(r,normalize(vec3(-.9,.28,.45)));
   float glint=dot(r,normalize(vec3(.81,.31,.1)));
-  float band=stripe(key-.58,.13) + .31*stripe(key+.85,.23);
-  float edge=stripe(side-.32,.05)+stripe(glint+.43,.065);
-  float fine=stripe(key-.54,.009)+stripe(key-.69,.014)+stripe(side+.46,.009);
-  float facing=length(n.xy);
-  vec3 ice=vec3(.45,.81,1.);
-  vec3 silver=vec3(.94,.99,1.);
-  vec3 blue=vec3(.1,.36,.95);
-  float sweep=cos(6.2831853*(uv.x*3.-time*.19+uv.y*.12));
-  vec3 light=vec3(.01,.029,.062) + vec3(.03,.09,.2)*(r.y*.5+.5);
-  light+=ice*band*.92+silver*(edge*.54+fine*.85)+blue*stripe(key+.37,.11)*.64;
-  light+=vec3(.53,.46,.92)*stripe(side+.69,.08)*.65;
-  light+=ice*(.44*pow(rim,2.5)+.42*stripe(rim-.84,.07));
-  light+=silver*pow(rim,6.);
-  // Filter the fine fibres over a pixel footprint to avoid shimmering edges.
-  float line=uv.y*116.;
-  float fade=1.-smoothstep(.2,.8,fwidth(line));
-  float grooves=pow(.5+.5*cos(line*6.2831853),5.)*fade;
-  float grain=hash(floor(uv*vec2(1300.,520.)));
-  float flow=pow(max(0.,sweep),16.);
-  light*=.72+.38*grooves+.045*grain;
-  light+=ice*(grooves*.28+grain*.04)*(.42+facing+.82*flow);
-  light+=silver*flow*(.08+.32*grooves+band*.37);
-  light*=smoothstep(-4.2,2.6,world.z)*.79+.33;
-  light+=vec3(.15,.56,1.)*pow(1.-abs(cos(uv.y*6.2831853)),10.)*.55;
+  // Cobalt filaments on the same warm paper as the SVG illustrations.
+  // Use the screen-space width of a strand to filter the distant folds.
+  vec3 ink=vec3(.137,.275,.925);
+  vec3 paper=vec3(.98,.98,.973);
+  float fibers=uv.y*strands;
+  float footprint=fwidth(fibers);
+  float fade=1.-smoothstep(.22,.8,footprint);
+  float strand=pow(.5+.5*cos(fibers*6.2831853),4.);
+  float grooves=mix(.29,strand,fade);
+  float facing=pow(rim,1.7);
+  float reflection=stripe(key-.57,.18)+.72*stripe(side-.35,.11)+.4*stripe(glint+.41,.12);
+  float clean=clamp(reflection*.85,0.,1.);
+  float sweep=pow(max(0.,cos(6.2831853*(uv.x*3.-time*.19+uv.y*.12))),15.);
+  float fold=1.-smoothstep(-3.5,2.3,world.z);
+  float shade=.21+.43*fold+.31*facing+.16*(1.-r.y);
+  float density=clamp(shade*(1.-.82*clean)+grooves*(.45+.27*clean)-.1*sweep,0.,1.);
+  vec3 light=mix(paper,ink,density);
+  light=mix(light,vec3(.045,.12,.58),fold*density*.57);
+  light=mix(light,ink,.34*pow(rim,4.));
   pixel=vec4(light,1.);
 }`
 
@@ -195,6 +186,7 @@ export function ribbon(canvas: HTMLCanvasElement) {
   const angles = uniform('angles'),
     form = uniform('form'),
     lens = uniform('lens'),
+    strands = uniform('strands'),
     clock = uniform('time')
   return (weights: number[], yaw: number, pitch: number, roll: number, time: number) => {
     const { width: w, height: h } = canvas
@@ -205,6 +197,7 @@ export function ribbon(canvas: HTMLCanvasElement) {
     gl.uniform3f(angles, yaw, pitch, roll)
     gl.uniform2f(lens, scale / w, scale / h)
     gl.uniform1f(clock, time)
+    gl.uniform1f(strands, Math.min(104, Math.round(w / 6)))
     gl.drawElements(gl.TRIANGLES, triangles.length, gl.UNSIGNED_SHORT, 0)
   }
 }
