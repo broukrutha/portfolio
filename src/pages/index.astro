@@ -1,0 +1,127 @@
+---
+import Lines from '../components/Lines.astro'
+import Hero from '../components/Hero.astro'
+import Work from '../components/Work.astro'
+import Experience from '../components/Experience.astro'
+import { links } from '../data/projects'
+import Page from '../layouts/Page.astro'
+---
+
+<Page
+  title="Broukrutha R, AI and software engineer"
+  description="AI Specialist Intern at UBS seeking 2027 graduate roles. Try my live voice agent and explore projects in retrieval, agent workflows and computer vision."
+>
+  <Hero />
+  <Work />
+  <Experience />
+
+  <section id="about" class="wrap plain" aria-labelledby="about-title">
+    <h2 id="about-title">About</h2>
+    <div>
+      <p class="lead">
+        I’m a final-year computer science student in Hyderabad. I like tracing a wrong answer or a long
+        silence on a call back to the line of code that caused it.
+      </p>
+      <ul>
+        <li>
+          <strong>B.Tech in Computer Science (AI)</strong> Gokaraju Rangaraju Institute of Engineering
+          and Technology, CGPA 9.01 out of 10, expected May 2027.
+        </li>
+        <li>
+          <strong>Diploma in Computer Science</strong> TKR College of Engineering and Technology, CGPA
+          9.75 out of 10, 2024.
+        </li>
+        <li>
+          <strong>Second prize, NOVUS 2024</strong> for the first version of PixVault, among more than
+          120 teams.
+        </li>
+        <li>
+          <strong>Top 1% on NPTEL</strong> in The Joy of Computing using Python from IIT Madras, with
+          98%.
+        </li>
+        <li>
+          <strong>Workshop for school teachers</strong> on using AI to plan lessons and assessments, June
+          2026.
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="contact" class="contact" aria-labelledby="contact-title">
+    <Lines name="rest" />
+    <div class="wrap">
+      <h2 id="contact-title">Hiring for 2027?</h2>
+      <p class="lead">
+        I’m looking for graduate roles in software engineering and applied AI. Email is the quickest way
+        to reach me.
+      </p>
+      <a class="email" href={`mailto:${links.email}`}>
+        {links.email}
+      </a>
+      <div class="row">
+        <a class="link" href={links.resume}>
+          Résumé (PDF)
+        </a>
+        <a class="link" href={links.linkedin}>
+          LinkedIn
+        </a>
+        <a class="link" href={links.github}>
+          GitHub
+        </a>
+      </div>
+    </div>
+  </section>
+</Page>
+
+<style>
+  ul {
+    display: grid;
+    gap: 1.2rem;
+    list-style: none;
+    margin-top: 2rem;
+    color: var(--quiet);
+  }
+  li {
+    border-top: 1px solid var(--rule);
+    padding-top: 1.2rem;
+  }
+  strong {
+    display: block;
+    color: var(--ink);
+    font-weight: 560;
+  }
+  h2 {
+    font-size: var(--text-title);
+  }
+  .contact .lead {
+    color: var(--quiet);
+    max-width: 35em;
+  }
+  .contact {
+    padding-block: clamp(2rem, 5vw, 5rem) var(--scene);
+    overflow: clip;
+  }
+
+  .contact h2 {
+    margin-block: 2rem 1rem;
+  }
+
+  .email {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin-block: clamp(1rem, 2.5vw, 2.5rem);
+    font-size: clamp(1.2rem, 5.2vw, 5.25rem);
+    font-stretch: 100%;
+    font-weight: 540;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+    color: var(--signal);
+    text-decoration-thickness: 0.05em;
+    overflow-wrap: anywhere;
+  }
+
+  .email:hover {
+    color: var(--press);
+  }
+</style>

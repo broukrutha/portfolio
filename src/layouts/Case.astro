@@ -1,0 +1,222 @@
+---
+import Arrow from '../components/Arrow.astro'
+import Lines from '../components/Lines.astro'
+import { nextProject, project, type Project } from '../data/projects'
+import Page from './Page.astro'
+
+interface Props {
+  slug: Project['slug']
+  description: string
+}
+
+const { slug, description } = Astro.props
+const { name, summary, still, code, demo, builtWith } = project(slug)
+const next = nextProject(slug)
+---
+
+<Page title={`${name}, a case study by Broukrutha R`} description={description}>
+  <article>
+    <header class="wrap">
+      <h1>{name}</h1>
+      <div>
+        <p class="lead">{summary}</p>
+        <p class="quiet">Built with {builtWith.join(', ')}.</p>
+        <div class="row links">
+          {demo && (
+            <a class="button" href={demo} target="_blank" rel="noopener noreferrer">
+              Try the live demo <Arrow />
+            </a>
+          )}
+          <a class="link" href={code}>
+            Code on GitHub
+          </a>
+        </div>
+        {slug === 'voice-agent' && (
+          <p class="small quiet">
+            Try voice or text without signing in. Confirming an appointment makes a real booking.
+          </p>
+        )}
+      </div>
+    </header>
+    <div class:list={['drawing', slug, { night: still === 'route' }]}>
+      <Lines name={still} first />
+    </div>
+    <div class="wrap body">
+      <slot />
+    </div>
+  </article>
+  <a class="next" href={`/work/${next.slug}/`}>
+    <span class="wrap">
+      <span class="quiet">Next case study</span>
+      <span class="name">{next.name}</span>
+    </span>
+  </a>
+</Page>
+
+<style>
+  header {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 1.5rem clamp(2rem, 5vw, 5rem);
+    align-items: end;
+    padding-block: clamp(2rem, 6vw, 6rem) clamp(2rem, 4vw, 4rem);
+  }
+
+  .links {
+    font-size: 0.93em;
+    gap: 0.6rem 1.4rem;
+  }
+  .links a {
+    white-space: nowrap;
+    gap: 0.55rem;
+  }
+  header > div {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  h1 {
+    font-size: var(--text-title);
+    overflow-wrap: anywhere;
+    letter-spacing: -0.045em;
+    line-height: 0.95;
+  }
+
+  .drawing {
+    overflow: clip;
+    background: var(--paper);
+  }
+
+  .drawing.night {
+    padding-block: 0;
+  }
+
+  .drawing.pixvault :global(.lines) {
+    width: min(100%, 36rem);
+    margin-inline: auto;
+  }
+
+  .body {
+    padding-block: clamp(2rem, 5vw, 5rem) var(--scene);
+  }
+
+  /* Each part of a case study: its heading on the left, its text on the right. */
+  .body :global(.part) {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 1rem clamp(2rem, 5vw, 5rem);
+    padding-block: clamp(2rem, 4.5vw, 4.5rem);
+    border-top: 1px solid var(--rule);
+  }
+
+  .body :global(.part:first-child) {
+    border-top: 0;
+  }
+
+  .body :global(.part > h2) {
+    font-size: var(--text-heading);
+  }
+
+  .body :global(.part > div) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    min-width: 0;
+  }
+
+  .body :global(.part p),
+  .body :global(.part li) {
+    max-width: 40em;
+  }
+
+  .body :global(.part ul) {
+    display: grid;
+    gap: 0.75rem;
+    padding-left: 1.2em;
+  }
+
+  .body :global(.scroll) {
+    overflow-x: auto;
+    margin-block: 0.5rem;
+  }
+
+  .body :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    line-height: 1.4;
+  }
+
+  .body :global(caption) {
+    padding-bottom: 0.75rem;
+    text-align: left;
+    font-weight: 560;
+  }
+
+  .body :global(th),
+  .body :global(td) {
+    padding: 0.8rem 1.25rem 0.8rem 0;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+    font-weight: 400;
+  }
+
+  .body :global(thead th) {
+    font-size: var(--text-small);
+    color: var(--quiet);
+    vertical-align: bottom;
+  }
+
+  .body :global(.chosen > *) {
+    font-weight: 600;
+    color: var(--signal);
+  }
+
+  .body :global(figure) {
+    display: grid;
+    gap: 0.75rem;
+    margin-block: 0.75rem;
+  }
+
+  .body :global(figure img) {
+    border: 1px solid var(--rule);
+    border-radius: 0.5rem;
+  }
+
+  .next {
+    display: block;
+    border-top: 1px solid var(--rule);
+    text-decoration: none;
+  }
+
+  .next .wrap {
+    display: grid;
+    gap: 0.5rem;
+    padding-block: clamp(2.5rem, 6vw, 6rem);
+  }
+
+  .next:focus-visible {
+    outline-offset: -6px;
+  }
+
+  .name {
+    font-size: var(--text-title);
+    overflow-wrap: anywhere;
+    font-stretch: 100%;
+    font-weight: 530;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    color: var(--signal);
+  }
+
+  .next:hover .name {
+    color: var(--press);
+  }
+
+  @media (max-width: 860px) {
+    header,
+    .body :global(.part) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

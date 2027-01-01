@@ -1,0 +1,215 @@
+---
+import { Image } from 'astro:assets'
+import chat from '../../assets/relay-chat.jpg'
+import desk from '../../assets/relay-desk.jpg'
+import Replay from '../../components/Replay.astro'
+import Case from '../../layouts/Case.astro'
+---
+
+<Case
+  slug="relay"
+  description="How a delivery assistant avoids booking a parcel twice when the courier's reply gets lost, and what went wrong on the way."
+>
+  <section class="part">
+    <h2>The problem</h2>
+    <div>
+      <p class="lead">
+        A customer agrees to Saturday evening. Relay sends the booking, the courier saves it, and the
+        reply gets lost on the way back. Is the parcel booked or not?
+      </p>
+      <p>
+        Customers are just as hard to read. “Yes, but call me first” starts with a yes, and booking on
+        that word alone ignores what the person asked for.
+      </p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>The options</h2>
+    <div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Ways to handle a lost reply">
+        <table>
+          <caption>What to do when the courier’s reply is lost</caption>
+          <thead>
+            <tr>
+              <th scope="col">Option</th>
+              <th scope="col">What can go wrong</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Send the booking again</th>
+              <td>The parcel may be booked twice.</td>
+            </tr>
+            <tr>
+              <th scope="row">Treat it as failed</th>
+              <td>The customer is told something that may be untrue.</td>
+            </tr>
+            <tr>
+              <th scope="row">Always ask a person</th>
+              <td>It is safe, but every timeout becomes work.</td>
+            </tr>
+            <tr class="chosen">
+              <th scope="row">Read the shipment, then decide</th>
+              <td>It costs one more request.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>The decision</h2>
+    <div>
+      <p>
+        When the customer confirms, Relay saves the message, the agreed change and the pending booking in
+        one database transaction. A crash after that point still leaves a record of what was agreed.
+      </p>
+      <p>If the courier’s reply goes missing, Relay reads the shipment’s history:</p>
+      <ul>
+        <li>It finds its own reference there, so the booking worked. Nothing is sent again.</li>
+        <li>It finds nothing, so it repeats the same request with the same key.</li>
+        <li>It finds another booking or conflicting evidence, so it stops and asks a person.</li>
+      </ul>
+      <figure>
+        <Image
+          src={desk}
+          alt="Relay’s operations desk. A confirmed chat is in the middle, and the shipment record on the right shows one booking and its reference."
+          widths={[640, 1100, 1600]}
+          sizes="(max-width: 860px) 92vw, 62vw"
+        />
+        <figcaption class="small quiet">
+          The operations desk, with a test shipment. Every booking shows the message that approved it.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>The proof</h2>
+    <div>
+      <p>
+        I replayed 300 labelled chats against a simulated courier, and all 300 ended correctly. Then I
+        ran them again with 224 replies thrown away after the courier had saved the booking. All 300
+        still ended correctly.
+      </p>
+      <Replay
+        title="Answer as the customer"
+        question="“Should I book delivery for Saturday evening?”"
+        selected={1}
+        options={[
+          {
+            label: 'Yes',
+            result: 'Booked',
+            detail: 'The reply accepts exactly what was offered. One request goes to the courier.',
+          },
+          {
+            label: 'Yes, but call me first',
+            result: 'Not booked yet',
+            detail: 'The customer added a condition, so Relay asks before it does anything.',
+          },
+          {
+            label: 'STOP',
+            result: 'Silent from now on',
+            detail: 'The customer opted out. No booking and no reminder is sent.',
+          },
+        ]}
+        note="A replay with fixed answers. It does not contact a courier."
+      />
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>What went wrong</h2>
+    <div class="beside">
+      <div>
+        <p>
+          After all 300 chats passed, an independent review still found replies that booked when they
+          should not. “Yes, call me first before you book it” was one of them. The 300 chats repeat
+          themselves: only 130 are different.
+        </p>
+        <p>
+          So 371 new chats were written without looking at Relay’s word lists, and each set was scored
+          once before anything was fixed.
+        </p>
+        <table>
+          <caption>First score on chats Relay had never seen</caption>
+          <tbody>
+            <tr>
+              <th scope="row">First set</th>
+              <td>173 of 208</td>
+            </tr>
+            <tr>
+              <th scope="row">Second set</th>
+              <td>46 of 52</td>
+            </tr>
+            <tr>
+              <th scope="row">Third set</th>
+              <td>63 of 71</td>
+            </tr>
+            <tr class="chosen">
+              <th scope="row">Two requests in one message</th>
+              <td>2 of 40</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          The last row showed a missing ability. “I’ll pay online, bring it tomorrow evening” is two
+          requests, and Relay did the first and forgot the second. It now keeps the second and asks about
+          it separately. All 371 chats pass today and run as regression tests.
+        </p>
+      </div>
+      <figure>
+        <Image
+          src={chat}
+          alt="A chat on a phone. The customer asks for tomorrow evening, Relay reads the date back, the customer says yes, and Relay confirms."
+          widths={[390, 780]}
+          sizes="(max-width: 860px) 70vw, 20vw"
+        />
+      </figure>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>My role, and the limits</h2>
+    <div>
+      <p>
+        I set the priorities, tried the customer and operator sides on a phone, decided what had to
+        change and chose what to ship. Coding assistants wrote most of the code, tests and documentation,
+        and the repository keeps a log of how.
+      </p>
+      <p>
+        The replays use a simulated courier and a fixed clock. The unseen chats were written by a coding
+        assistant, not by real customers. None of this predicts how many real parcels would be delivered.
+      </p>
+    </div>
+  </section>
+</Case>
+
+<style>
+  .part > .beside {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+    gap: clamp(1.5rem, 4vw, 4rem);
+    align-items: start;
+  }
+
+  .beside > div {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .beside td {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 1100px) {
+    .part > .beside {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .beside figure {
+      max-width: 17rem;
+    }
+  }
+</style>

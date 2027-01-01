@@ -1,0 +1,134 @@
+---
+import Replay from '../../components/Replay.astro'
+import Case from '../../layouts/Case.astro'
+---
+
+<Case
+  slug="agentsphere"
+  description="How a team of AI agents keeps working after the browser closes, and why changes to data still wait for a person."
+>
+  <section class="part">
+    <h2>The problem</h2>
+    <div>
+      <p class="lead">
+        A team of agents can work for minutes. In that time people close tabs, lose Wi-Fi and open the
+        same page on another screen. The work should carry on through all of it.
+      </p>
+      <p>
+        Some steps should not carry on by themselves. If an agent wants to change data, a person should
+        see exactly what it is about to do.
+      </p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>The options</h2>
+    <div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Who can own a run">
+        <table>
+          <caption>Who owns a running task?</caption>
+          <thead>
+            <tr>
+              <th scope="col">Owner</th>
+              <th scope="col">When the tab closes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">The browser tab</th>
+              <td>The run ends with it.</td>
+            </tr>
+            <tr>
+              <th scope="row">The connection to the server</th>
+              <td>The run ends, or carries on where nobody can see it.</td>
+            </tr>
+            <tr class="chosen">
+              <th scope="row">The workspace on the server</th>
+              <td>The run carries on, and any tab can join it.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>The decision</h2>
+    <div>
+      <p>
+        Each workspace has one channel that owns the running task. Browser tabs only listen to it. A
+        second tab sees the same live text, and a tab that comes back gets everything it missed in one
+        message: each step’s status, the activity and the text so far.
+      </p>
+      <p>
+        Every finished step is saved to PostgreSQL. If a step fails, it can be tried again without
+        repeating the steps before it, and a run can be picked up after the server restarts.
+      </p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>Asking first</h2>
+    <div>
+      <p>
+        Any tool that is not marked read-only pauses the run. An approval belongs to one exact request.
+        If the agent changes the request, the old approval no longer counts.
+      </p>
+      <Replay
+        title="Review an agent’s request"
+        question="The writing agent wants to save its summary as report.md."
+        selected={0}
+        options={[
+          {
+            label: 'Decide later',
+            result: 'Waiting for you',
+            detail: 'The run is paused. The finished research and analysis are already saved.',
+          },
+          {
+            label: 'Approve',
+            result: 'File saved',
+            detail: 'The agent saves report.md, and the run finishes.',
+          },
+          {
+            label: 'Deny',
+            result: 'Step skipped',
+            detail: 'The run finishes with the research and analysis, and no file is saved.',
+          },
+        ]}
+        note="A simulation. No file is written."
+      />
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>What went wrong</h2>
+    <div>
+      <p>
+        <strong>Old answers leaked into new runs.</strong> Agents that work side by side add their
+        results to a shared list. That list was saved with the workspace, so each new prompt also
+        received the results of every earlier prompt. Token counts kept growing too. Now the first step
+        of a run clears the lists, and the agents add to them only within that run.
+      </p>
+      <p>
+        <strong>A missing permission stopped the whole server.</strong> At startup the server asked the
+        database for an add-on that some hosts do not allow. The main features do not need it, so the
+        server now logs a warning and starts.
+      </p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>Where it stops</h2>
+    <div>
+      <p>
+        AgentSphere has no login. Anyone who can reach the server can use your model keys, so it belongs
+        on your own machine or behind your own access control.
+      </p>
+      <p>
+        If an outside tool makes a change just before a crash, AgentSphere may not know. Such a tool
+        needs its own protection against doing the same thing twice. Relay is where I worked on that
+        problem.
+      </p>
+    </div>
+  </section>
+</Case>

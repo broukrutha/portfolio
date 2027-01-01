@@ -1,0 +1,277 @@
+---
+import Arrow from './Arrow.astro'
+const systems = [
+  {
+    name: 'Knowledge graph',
+    flow: ['Obligation', 'Policy', 'Control'],
+    question: 'Which controls cover a regulatory obligation?',
+    detail:
+      'I designed a Neo4j graph that links each obligation to the relevant policies and controls. My Python loader can reimport the same records without creating duplicate nodes or relationships.',
+  },
+  {
+    name: 'GraphRAG',
+    flow: ['Question', 'Graph search', 'Cited finding'],
+    question: 'Where do two policies conflict?',
+    detail:
+      'I’m developing the Reflection Engine, a GraphRAG layer that follows links in the knowledge graph to flag gaps, overlaps and conflicting requirements. It cites the source passages so a reviewer can check the finding.',
+  },
+  {
+    name: 'Observability',
+    flow: ['Application', 'OpenTelemetry', 'Grafana'],
+    question: 'Where did a slow request spend its time?',
+    detail:
+      'I’m building a dashboard with OpenTelemetry and the Grafana LGTM stack. It connects logs, metrics and traces so engineers can follow a latency spike back to an individual request.',
+  },
+]
+---
+
+<section id="experience" aria-labelledby="experience-title" class="wrap plain">
+  <h2 id="experience-title">Experience</h2>
+  <div class="jobs">
+    <article aria-labelledby="ubs">
+      <header>
+        <h3 id="ubs">UBS</h3>
+        <p>Aug 2026 – Feb 2027</p>
+      </header>
+      <p class="position">AI Specialist Intern · Chief AI Office · Pune</p>
+      <p>
+        I help reviewers trace banking regulations to internal controls. I’m also building tools for
+        engineers to investigate slow requests in a business application.
+      </p>
+      <div class="systems">
+        <div class="selector" role="group" aria-label="Explore my work at UBS" hidden>
+          {systems.map(({ name }, i) => (
+            <button type="button" aria-pressed={i === 0} aria-controls={'system-' + i}>
+              {name}
+            </button>
+          ))}
+        </div>
+        <div aria-live="polite">
+          {systems.map(({ name, question, flow, detail }, i) => (
+            <section class="system" id={'system-' + i}>
+              <p class="topic">{name}</p>
+              <h4>{question}</h4>
+              <div class="flow" aria-hidden="true">
+                {flow.map((label, index) => (
+                  <>
+                    <span>{label}</span>
+                    {index < 2 && <i></i>}
+                  </>
+                ))}
+              </div>
+              <p>{detail}</p>
+            </section>
+          ))}
+        </div>
+      </div>
+    </article>
+    <article aria-labelledby="cubixso">
+      <header>
+        <h3 id="cubixso">Cubixso</h3>
+        <p>Feb – Jul 2026</p>
+      </header>
+      <p class="position">AI Engineer Intern · Hyderabad</p>
+      <p>
+        I built a phone agent that booked appointments in English and Indian languages. I connected
+        speech recognition, document retrieval and speech synthesis over LiveKit and SIP, with Cal.com
+        for scheduling.
+      </p>
+      <p>
+        I timed each stage of a call and fixed four causes of slow replies, including a duplicate model
+        call and a search that blocked the response.
+      </p>
+      <a class="link" href="/work/voice-agent/">
+        Explore my open-source rebuild <Arrow />
+      </a>
+    </article>
+  </div>
+</section>
+<script>
+  const systems = document.querySelector<HTMLElement>('.systems')!
+  const selector = systems.querySelector<HTMLElement>('.selector')!
+  const buttons = selector.querySelectorAll('button')
+  const panels = systems.querySelectorAll<HTMLElement>('.system')
+  function choose(i: number) {
+    buttons.forEach((button, k) => button.setAttribute('aria-pressed', String(k === i)))
+    panels.forEach((panel, k) => (panel.hidden = k !== i))
+  }
+  buttons.forEach((button, i) => button.addEventListener('click', () => choose(i)))
+  choose(0)
+  selector.hidden = false
+  systems.classList.add('ready')
+</script>
+<style>
+  .jobs,
+  .jobs article {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    min-width: 0;
+  }
+  .jobs {
+    gap: 2.9rem;
+  }
+  article + article {
+    border-top: 1px solid var(--rule);
+    padding-top: 2.85rem;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    flex-wrap: wrap;
+  }
+  header p {
+    color: var(--quiet);
+    font-size: 0.87em;
+  }
+  h3 {
+    font-size: clamp(1.85rem, 2.75vw, 3rem);
+  }
+  .position {
+    color: var(--signal);
+    font-size: 0.97em;
+    font-weight: 510;
+    margin-top: -0.45rem;
+  }
+  article > p:not(.position),
+  .system p {
+    color: #bdc6d1;
+    max-width: 43em;
+  }
+  .systems {
+    margin-top: 0.45rem;
+    background: linear-gradient(134deg, #101c2a, #080d14);
+    border: 1px solid #253242;
+    border-radius: 1rem;
+    padding: clamp(1rem, 2.2vw, 2.15rem);
+  }
+  .selector:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.46rem;
+  }
+  .selector button {
+    background: none;
+    color: var(--ink);
+    border-radius: 2rem;
+    border: 1px solid #ffffff38;
+    font: inherit;
+    font-size: clamp(0.82rem, 1.05vw, 1.05rem);
+    padding: 0.48rem 0.94rem;
+    cursor: pointer;
+    transition:
+      color 0.22s,
+      background 0.22s;
+  }
+  .selector button:hover {
+    border-color: var(--signal);
+  }
+  .selector button[aria-pressed='true'] {
+    background: var(--signal);
+    border-color: var(--signal);
+    color: var(--paper);
+  }
+  .system {
+    margin-top: 1.6rem;
+    font-size: 0.96em;
+  }
+  .ready .system:not([hidden]) {
+    animation: appear 0.35s ease both;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0.45;
+      transform: translateY(6px);
+    }
+  }
+  .ready .topic {
+    display: none;
+  }
+  h4 {
+    margin: 0;
+    font-weight: 540;
+    font-size: 1.27em;
+    letter-spacing: -0.026em;
+    line-height: 1.31;
+  }
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.4rem, 0.8vw, 1rem);
+    margin: 1.18rem 0;
+    color: var(--signal);
+    font-size: 0.88em;
+  }
+  .flow i {
+    flex: 1;
+    height: 1px;
+    background: #405574;
+    position: relative;
+    min-width: 0.75rem;
+  }
+  .flow i::before {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: -2px;
+    width: 5px;
+    height: 5px;
+    transform: rotate(45deg);
+    border-right: 1px solid var(--signal);
+    border-top: 1px solid var(--signal);
+  }
+  .flow i::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -2px;
+    width: 5px;
+    height: 5px;
+    background: #e0faff;
+    box-shadow: 0 0 9px #6fcbff;
+    border-radius: 50%;
+    animation: travel 0.72s 0.23s ease both;
+  }
+  .flow i:nth-of-type(2)::after {
+    animation-delay: 0.94s;
+  }
+  @keyframes travel {
+    0% {
+      left: 0;
+      opacity: 0;
+    }
+    25%,
+    70% {
+      opacity: 1;
+    }
+    100% {
+      left: 100%;
+      opacity: 0;
+    }
+  }
+  @media (max-width: 540px) {
+    .flow {
+      font-size: 0.76em;
+      text-align: center;
+    }
+    .selector button {
+      padding-inline: 0.65rem;
+      min-height: 39px;
+    }
+  }
+  @media (max-width: 380px) {
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr;
+      justify-items: start;
+      gap: 0.25rem;
+    }
+    .flow i {
+      width: 0.75rem;
+      transform: rotate(90deg);
+      margin: 0.35rem 0 0.35rem 0.7rem;
+    }
+  }
+</style>

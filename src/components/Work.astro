@@ -1,0 +1,417 @@
+---
+import Arrow from './Arrow.astro'
+import { projects } from '../data/projects'
+import Lines from './Lines.astro'
+
+const decisions = {
+  'voice-agent': {
+    result: '82 of 83',
+    evidence: 'test questions returned a supporting passage, up from 79 in the local benchmark.',
+    choice:
+      'When callers spell out “E M I”, a keyword search can miss “EMI”. I joined spoken letters and added context to each passage at upload time to keep an extra model call out of the conversation.',
+    label: 'Read the voice agent case study',
+    demo: 'Calling agent live demo',
+  },
+  relay: {
+    result: '300 of 300',
+    evidence:
+      'simulated chats ended correctly despite 224 lost courier replies. The set contained 130 distinct conversations.',
+    choice:
+      'A courier can save a booking and lose the reply. Relay checks shipment history before retrying so the customer doesn’t get a second booking.',
+    label: 'Read the Relay case study',
+    demo: 'Relay live demo',
+  },
+  agentsphere: {
+    result: 'Close the tab',
+    evidence:
+      'The run continues on the server. A new tab catches up on missed events and finished steps.',
+    choice:
+      'The workspace owns the task. Each browser subscribes to it over a WebSocket, and PostgreSQL saves the work after each step.',
+    label: 'Read the AgentSphere case study',
+  },
+  pixvault: {
+    result: '3 of 5',
+    evidence:
+      'portraits still matched in ArcFace at balanced strength after JPEG compression. The other recogniser, dlib, matched none.',
+    choice:
+      'I checked the modified images with two independent recognisers. This sample is small, and stronger settings can leave visible marks.',
+    label: 'Read the PixVault case study',
+  },
+}
+const counts = [
+  ['None', 5],
+  ['Subtle', 5],
+  ['Balanced', 3],
+  ['Strong', 1],
+  ['Maximum', 0],
+] as const
+---
+
+<section id="work" class="wrap" aria-labelledby="work-title">
+  <div class="directory">
+    <h2 id="work-title">
+      Selected work<sup>04</sup>
+    </h2>
+    <div class="index">
+      {projects.map(({ name, slug }, i) => (
+        <a href={'#' + slug}>
+          <span aria-hidden="true">0{i + 1}</span>
+          {name}
+        </a>
+      ))}
+    </div>
+  </div>
+  <div class="stories">
+    {projects.map(({ slug, name, summary, still, code, demo, builtWith }, i) => {
+      const decision = decisions[slug]
+      const path = '/work/' + slug + '/'
+      return (
+        <article class="scene" aria-labelledby={slug + '-title'} id={slug}>
+          <a class="cover" href={path} tabindex="-1" aria-hidden="true">
+            <Lines name={still} />
+          </a>
+          <div class="story">
+            <div class="meta">
+              0{i + 1} <span>/</span> {builtWith.join(' · ')}
+            </div>
+            <h3 id={slug + '-title'}>
+              <a href={path}>
+                {name}
+                <Arrow />
+              </a>
+            </h3>
+            <p class="summary">{summary}</p>
+            <p class="quiet">{decision.choice}</p>
+            <p class="evidence">
+              <strong>{decision.result}</strong>
+              <span>{decision.evidence}</span>
+            </p>
+            {slug === 'pixvault' && (
+              <details>
+                <summary>Compare all five settings</summary>
+                <table>
+                  <caption>Portraits matched by ArcFace after JPEG compression</caption>
+                  <tbody>
+                    {counts.map(([level, count]) => (
+                      <tr>
+                        <th scope="row">{level}</th>
+                        <td>
+                          <span aria-hidden="true">
+                            {counts.map((_, i) => (
+                              <i class:list={[{ match: i < count }]}></i>
+                            ))}
+                          </span>
+                          {count} of 5
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            )}
+            <div class="row go">
+              {demo && 'demo' in decision && (
+                <a class="button" href={demo} target="_blank" rel="noopener noreferrer">
+                  {decision.demo}
+                  <Arrow />
+                </a>
+              )}
+              <a class="link" href={path} aria-label={decision.label}>
+                Case study <Arrow direction="next" />
+              </a>
+              <a class="link code" href={code} aria-label={name + ' code on GitHub'}>
+                Code <Arrow />
+              </a>
+            </div>
+            {slug === 'voice-agent' && (
+              <p class="hint">
+                Try “What can you help me with?” by voice or text. Confirming an appointment makes a real
+                booking.
+              </p>
+            )}
+          </div>
+        </article>
+      )
+    })}
+  </div>
+</section>
+<script>
+  const scenes = Array.from(document.querySelectorAll<HTMLElement>('.scene'))
+  const links = document.querySelectorAll('.index a')
+  let active = -1
+  let pending = false
+  function mark() {
+    pending = false
+    const current = scenes.reduce(
+      (a, item, i) => (item.getBoundingClientRect().top < innerHeight * 0.48 ? i : a),
+      0,
+    )
+    if (active === current) return
+    active = current
+    links.forEach((a, i) => {
+      if (i === current) a.setAttribute('aria-current', 'location')
+      else a.removeAttribute('aria-current')
+    })
+  }
+  function schedule() {
+    if (!pending) {
+      pending = true
+      requestAnimationFrame(mark)
+    }
+  }
+  addEventListener('scroll', schedule, { passive: true })
+  addEventListener('resize', schedule)
+  mark()
+</script>
+<style>
+  #work {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 34fr) minmax(0, 60fr);
+    gap: 6%;
+    align-items: start;
+    border-top: 1px solid var(--rule);
+    padding-block: clamp(3rem, 7vw, 7.5rem) var(--scene);
+    scroll-margin-top: -1rem;
+  }
+  .directory {
+    position: sticky;
+    top: calc(var(--header) + 3.5rem);
+  }
+  h2 {
+    font-size: clamp(2rem, 3.9vw, 4.1rem);
+    letter-spacing: -0.058em;
+    white-space: nowrap;
+  }
+  sup {
+    vertical-align: top;
+    font:
+      0.84rem/2 ui-monospace,
+      monospace;
+    color: var(--signal);
+    margin-left: 0.65rem;
+    letter-spacing: 0.02em;
+  }
+  .index {
+    display: grid;
+    border-top: 1px solid var(--rule);
+    max-width: 23rem;
+    margin-top: 3.45rem;
+  }
+  .index a {
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    color: var(--quiet);
+    padding-block: 1.16rem;
+    position: relative;
+    font-size: clamp(1.1rem, 1.48vw, 1.55rem);
+    letter-spacing: -0.025em;
+    border-bottom: 1px solid var(--rule);
+    text-decoration: none;
+    transition:
+      color 0.25s,
+      gap 0.34s;
+  }
+  .index a::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: var(--signal);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.65s cubic-bezier(0.16, 0.8, 0.28, 1);
+  }
+  .index a:is([aria-current], :hover) {
+    color: var(--ink);
+    gap: 1.65rem;
+  }
+  .index a[aria-current]::after {
+    transform: scaleX(1);
+  }
+  .index span {
+    font:
+      0.73rem ui-monospace,
+      monospace;
+  }
+  .index a[aria-current] span {
+    color: var(--signal);
+  }
+  .scene {
+    scroll-margin-top: 1.3rem;
+  }
+  .scene + .scene {
+    margin-top: clamp(5rem, 9vw, 9.5rem);
+  }
+  .cover {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #ffffff1c;
+    border-radius: 1rem;
+    aspect-ratio: 2.5;
+  }
+  .cover :global(.lines) {
+    height: 100%;
+    transition: scale 0.7s cubic-bezier(0.2, 0.76, 0.14, 1);
+  }
+  .cover:hover :global(.lines) {
+    scale: 1.06;
+  }
+  .story {
+    margin-top: 1.65rem;
+  }
+  .meta {
+    font-size: 0.82em;
+    color: #b5c4d2;
+  }
+  .meta span {
+    padding-inline: 0.55rem;
+    color: #778695;
+  }
+  h3 {
+    font-size: clamp(2.1rem, 3.4vw, 3.75rem);
+    margin-top: 0.8rem;
+  }
+  h3 a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-decoration: none;
+  }
+  h3 a :global(span) {
+    font-size: 0.84em;
+    transition: transform 0.3s;
+  }
+  h3 a:hover :global(span) {
+    transform: translate(3px, -3px);
+  }
+  h3 a:hover {
+    color: var(--signal);
+  }
+  p {
+    max-width: 42em;
+  }
+  .summary {
+    font-size: 1.12em;
+    line-height: 1.44;
+    letter-spacing: -0.017em;
+    margin-block: 1.05rem 0.66rem;
+  }
+  .evidence {
+    border-left: 2px solid var(--signal);
+    padding-left: 1.15rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-block: 1.55rem;
+    font-size: 0.92em;
+    line-height: 1.46;
+    color: #c0cdd9;
+  }
+  .evidence strong {
+    font-size: clamp(1.5rem, 2.1vw, 2.25rem);
+    font-weight: 535;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+    color: var(--signal);
+  }
+  .go {
+    font-size: 0.93em;
+    margin-top: 1.5rem;
+    gap: 0.6rem 1.65rem;
+  }
+  .go .link {
+    text-decoration: none;
+  }
+  .go .button,
+  .link {
+    gap: 0.65rem;
+  }
+  .go .button {
+    min-height: 2.82rem;
+  }
+  .code {
+    color: #c7d4e3;
+  }
+  .hint {
+    margin-top: 0.86rem;
+    font-size: 0.84em;
+    color: var(--quiet);
+  }
+  summary {
+    cursor: pointer;
+    color: var(--signal);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: 1rem;
+  }
+  caption {
+    text-align: left;
+    color: var(--quiet);
+    font-size: 0.91em;
+  }
+  td,
+  th {
+    padding-block: 0.55rem;
+    text-align: left;
+    border-bottom: 1px solid var(--rule);
+    font-weight: 440;
+  }
+  td span {
+    display: inline-flex;
+    gap: 0.29em;
+    margin-right: 0.88em;
+    color: var(--signal);
+  }
+  td i {
+    width: 0.57em;
+    height: 0.57em;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+  }
+  td i.match {
+    background: currentColor;
+  }
+  @media (max-width: 910px) {
+    #work {
+      display: block;
+    }
+    .directory {
+      position: static;
+      margin-bottom: 2rem;
+    }
+    .index {
+      display: none;
+    }
+    .cover {
+      aspect-ratio: 2.15;
+    }
+    h2 {
+      font-size: clamp(2rem, 8vw, 3.5rem);
+    }
+  }
+  @media (max-width: 600px) {
+    .evidence {
+      display: grid;
+      gap: 0.26rem;
+    }
+    .go {
+      gap: 0.55rem 1.2rem;
+    }
+    .cover {
+      aspect-ratio: 1.83;
+    }
+    .meta {
+      font-size: 0.76em;
+    }
+    .story {
+      margin-top: 1.05rem;
+    }
+  }
+</style>

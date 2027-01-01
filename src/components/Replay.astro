@@ -1,0 +1,150 @@
+---
+// A small "try it" panel. Every outcome is in the page from the start. The script shows one at a time and
+// reveals the choices, so a visitor without JavaScript reads all the outcomes as a list.
+interface Props {
+  title: string
+  question: string
+  options: { label: string; result: string; detail: string }[]
+  selected: number
+  note: string
+}
+
+const { title, question, options, selected, note } = Astro.props
+const id = title.toLowerCase().replace(/\W+/g, '-')
+---
+
+<section class="replay" data-replay data-choice={selected} aria-labelledby={id}>
+  <h3 id={id}>{title}</h3>
+  <slot />
+  <fieldset hidden>
+    <legend>{question}</legend>
+    {options.map(({ label }, i) => (
+      <label>
+        <input type="radio" name={id} value={i} checked={i === selected} />
+        <span>{label}</span>
+      </label>
+    ))}
+  </fieldset>
+  <div class="outcomes" aria-live="polite">
+    {options.map(({ label, result, detail }) => (
+      <div data-outcome>
+        <p class="small quiet only-list">{label}</p>
+        <p class="result">{result}</p>
+        <p>{detail}</p>
+      </div>
+    ))}
+  </div>
+  <slot name="picture" />
+  <p class="small quiet">{note}</p>
+</section>
+
+<script>
+  for (const replay of document.querySelectorAll<HTMLElement>('[data-replay]')) {
+    const outcomes = replay.querySelectorAll<HTMLElement>('[data-outcome]')
+    const choices = replay.querySelector('fieldset')!
+    const show = () => {
+      const choice = Number(choices.querySelector<HTMLInputElement>('input:checked')!.value)
+      replay.dataset['choice'] = String(choice)
+      outcomes.forEach((outcome, i) => (outcome.hidden = i !== choice))
+    }
+    choices.addEventListener('change', show)
+    replay.classList.add('ready')
+    choices.hidden = false
+    show()
+  }
+</script>
+
+<style>
+  .replay {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    margin-block: 1rem;
+    padding: clamp(1.25rem, 3vw, 2.5rem);
+    background: color-mix(in srgb, var(--signal) 6%, var(--paper));
+    border-radius: 0.75rem;
+  }
+
+  h3 {
+    font-size: var(--text-heading);
+  }
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border: 0;
+    min-width: 0;
+  }
+
+  fieldset[hidden] {
+    display: none;
+  }
+
+  legend {
+    padding: 0;
+    margin-bottom: 0.75rem;
+  }
+
+  label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  label span {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    border: 1px solid color-mix(in srgb, var(--ink) 50%, var(--paper));
+    border-radius: 2rem;
+    background: var(--paper);
+    font-weight: 540;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+
+  label:hover span {
+    border-color: var(--signal);
+  }
+
+  input:checked + span {
+    background: var(--signal);
+    border-color: var(--signal);
+    color: var(--paper);
+  }
+
+  input:focus-visible + span {
+    outline: 3px solid var(--signal);
+    outline-offset: 3px;
+  }
+
+  .outcomes {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .result {
+    font-size: clamp(1.75rem, 3.6vw, 3rem);
+    font-stretch: 112%;
+    font-weight: 620;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-bottom: 0.4rem;
+  }
+
+  .ready .only-list {
+    display: none;
+  }
+</style>
