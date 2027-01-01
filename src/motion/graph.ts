@@ -1,5 +1,4 @@
-// The UBS work as one 3D drawing: an example knowledge graph, a search that finds problems in it, and the way
-// from a slow moment to its cause (signals.ts). Every name, passage and number in here is made up. None of it comes from the bank.
+// The UBS work as one 3D drawing: an example knowledge graph, a search that finds problems in it, and the way, passage and number in here is made up. None of it comes from the bank.
 import { graphics } from './gl'
 import { moving, onSwitch } from './switch'
 
@@ -178,14 +177,12 @@ const search: Scene[] = [
 const modes: Scene[][] = [graph, search]
 
 /**
- * Draws on `canvas`. Calls `tell` with the words for each new example, and `point` with the row of them that
- * the drawing is showing, or -1 for all.
+ * Draws on `canvas`. Calls `tell` with the words for each new example.
  */
 export function graph3d(
   canvas: HTMLCanvasElement,
   words: HTMLElement,
   tell: (example: Example, mode: number) => void,
-  point: (row: number) => void,
 ) {
   const ctx = canvas.getContext('2d')
   const style = getComputedStyle(canvas)
@@ -194,14 +191,6 @@ export function graph3d(
   const BLUE = color('--signal')
   const WARN = color('--warn')
   const PAPER = color('--paper')
-  let board: ReturnType<typeof import('./signals').signals> | undefined
-  /** The observability drawing comes in its own file, once the reader is near. */
-  const load = async () => {
-    if (board || !ctx) return
-    const { incidents, signals } = await import('./signals')
-    modes[2] = incidents.map((incident) => ({ ...incident, path: [], warn: [] }))
-    board ??= signals(ctx, { INK, QUIET: color('--quiet'), BLUE, WARN, PAPER }, TOTAL)
-  }
   const home = settle()
   // The graph opens from its middle the first time it is seen.
   const spots = home.map((spot) => spot.map((v) => v * 0.1) as Spot)
@@ -211,15 +200,9 @@ export function graph3d(
   const coarse = graphics() === 'light'
 
   let mode = 0
-  let wanted = 0
   let index = 0
   let clock = 0
   let since = 0
-  let web = 1
-  /** The incident on the board, and how long it has been there. They stay as they are while it fades. */
-  let incident = 0
-  let told = 0
-  let row = -2
   let yaw = 0.4
   let pitch = 0.1
   let aim: [number, number] = [yaw, pitch]
@@ -259,14 +242,11 @@ export function graph3d(
       }
     return best
   }
-  /** The panels stand at a slight angle, less so on a narrow screen. */
-  const front = (): [number, number] => (canvas.clientWidth < 520 ? [-0.14, 0.12] : [-0.33, 0.17])
   function begin(next: number) {
     index = (next + modes[mode]!.length) % modes[mode]!.length
     since = 0
     const ids = [...new Set(scene().path.flat())]
-    if (mode === 2) incident = index
-    aim = mode === 2 ? front() : bestView(ids)
+    aim = bestView(ids)
     // Turn the short way round.
     aim[0] += Math.round((yaw - aim[0]) / TAU) * TAU
     tell(scene(), mode)
@@ -274,7 +254,7 @@ export function graph3d(
   }
   /** Jumps to the end of the scene, for readers who have motion switched off. */
   function finish() {
-    since = mode === 2 ? 8 : 3
+    since = 3
     yaw = aim[0]
     pitch = aim[1]
     advance(1)
@@ -285,18 +265,14 @@ export function graph3d(
     spots.forEach((spot, i) => {
       for (let k = 0; k < 3; k++) spot[k]! += (home[i]![k]! - spot[k]!) * share
     })
-    if (mode === 2) told = since
-    const pointed = mode < 2 ? -1 : hover >= 0 ? hover : (board?.stage(since) ?? -1)
-    if (pointed !== row) point((row = pointed))
-    web += ((mode === 2 ? 0 : 1) - web) * share
     const { path } = scene()
     const on = new Set<number>()
     const drawn = new Map<number, number>()
-    if (mode < 2 && hover >= 0) {
+    if (hover >= 0) {
       on.add(hover)
       near[hover]!.forEach((i) => on.add(i))
       links.forEach((pair, i) => pair.includes(hover) && drawn.set(i, 1))
-    } else if (mode < 2) {
+    } else {
       // Links that start at an obligation go first. The ones that leave a policy follow.
       for (const [from, to] of path) {
         const late = kinds[from] === 'Policy' ? 0.95 : 0.2
@@ -342,8 +318,7 @@ export function graph3d(
     }
   }
 
-  /** `share` is how far the panels move towards their places. */
-  function paint(share = 1) {
+  function paint() {
     if (!ctx || !canvas.clientWidth) return
     const ratio = size()
     const W = canvas.clientWidth
@@ -359,28 +334,11 @@ export function graph3d(
     const cy = H / 2
     const room = W - left
     const R = min(room * 0.4, H * 0.42)
-    const sway = mode === 2 ? 0.3 : 1
-    const a = yaw + 0.16 * sway * sin(clock * 0.45)
-    const b = pitch + 0.06 * sway * sin(clock * 0.37)
+    const a = yaw + 0.16 * sin(clock * 0.45)
+    const b = pitch + 0.06 * sin(clock * 0.37)
     const wider = min(1.3, max(1, room / H))
     const taller = min(1.3, max(1, H / room))
     const small = W < 520
-    const shown = max(0, 1 - web * 1.6)
-    const view = {
-      W,
-      H,
-      left,
-      yaw: a,
-      pitch: b,
-      clock,
-      since: told,
-      shown,
-      hover: mode === 2 ? hover : -1,
-    }
-    if (shown && board) {
-      board.move(incident, view, share)
-      board.paint(incident, view)
-    }
     ctx.textBaseline = 'alphabetic'
     seen = spots.map((spot) => {
       const [x, y, z] = turn(spot, a, b)
@@ -395,21 +353,19 @@ export function graph3d(
     // Threads to the unnamed dots
     ctx.strokeStyle = BLUE
     ctx.lineWidth = 0.8
-    if (web > 0.02)
-      for (let i = NAMED; i < TOTAL; i++) {
-        const p = seen[i]!
-        const q = seen[i % NAMED]!
-        ctx.globalAlpha = 0.36 * fog(p.z) * web
-        ctx.beginPath()
-        ctx.moveTo(p.x, p.y)
-        ctx.lineTo(q.x, q.y)
-        ctx.stroke()
-      }
+    for (let i = NAMED; i < TOTAL; i++) {
+      const p = seen[i]!
+      const q = seen[i % NAMED]!
+      ctx.globalAlpha = 0.36 * fog(p.z)
+      ctx.beginPath()
+      ctx.moveTo(p.x, p.y)
+      ctx.lineTo(q.x, q.y)
+      ctx.stroke()
+    }
 
     // Links, bent towards the middle of the graph
     const bends: [number, number, number, number, number][] = []
     links.forEach(([from, to], i) => {
-      if (web < 0.02) return
       const p = seen[from]!
       const q = seen[to]!
       const mx = (p.x + q.x) / 2 + (cx - (p.x + q.x) / 2) * 0.28
@@ -426,20 +382,20 @@ export function graph3d(
         ctx.stroke()
       }
       ctx.strokeStyle = BLUE
-      ctx.globalAlpha = (0.25 + 0.5 * fog((p.z + q.z) / 2)) * (1 - 0.3 * focus) * web
+      ctx.globalAlpha = (0.25 + 0.5 * fog((p.z + q.z) / 2)) * (1 - 0.3 * focus)
       ctx.lineWidth = 1
       line(1)
       const done = flow[i]!
       if (done < 0.02) return
       const hot = warn.has(from) && warn.has(to)
       ctx.strokeStyle = hot ? WARN : BLUE
-      ctx.globalAlpha = 0.1 * web
+      ctx.globalAlpha = 0.1
       ctx.lineWidth = 18
       line(done)
-      ctx.globalAlpha = 0.22 * web
+      ctx.globalAlpha = 0.22
       ctx.lineWidth = 8
       line(done)
-      ctx.globalAlpha = web
+      ctx.globalAlpha = 1
       ctx.lineWidth = 2.4
       line(done)
       for (let t = 0.2; t < 0.9; t += 0.15) {
@@ -452,7 +408,7 @@ export function graph3d(
       // Something keeps travelling along a lit link.
       const t = (clock * 0.55 + i * 0.37) % 1
       const s = 1 - t
-      ctx.globalAlpha = sin(t * PI) * web
+      ctx.globalAlpha = sin(t * PI)
       ctx.fillStyle = INK
       ctx.beginPath()
       ctx.arc(
@@ -469,20 +425,11 @@ export function graph3d(
     const order = seen.map((_, i) => i).sort((p, q) => seen[p]!.z - seen[q]!.z)
     for (const i of order) {
       const { x, y, z, k } = seen[i]!
-      if (i >= NAMED || web < 0.5) {
-        const dot = shown ? board?.dot(i, told) : undefined
-        // On the way between the graph and the chart, a dot is a bit of both.
-        const to = dot?.at ?? [x, y]
-        ctx.fillStyle = dot?.slow && web < 0.5 ? WARN : BLUE
-        ctx.globalAlpha = fog(z) * (1 - 0.3 * focus) * web + (dot ? dot.alpha * (1 - web) : 0)
+      if (i >= NAMED) {
+        ctx.fillStyle = BLUE
+        ctx.globalAlpha = fog(z) * (1 - 0.3 * focus)
         ctx.beginPath()
-        ctx.arc(
-          x * web + to[0] * (1 - web),
-          y * web + to[1] * (1 - web),
-          1.6 * k * web + (dot?.size ?? 1.6) * (1 - web),
-          0,
-          TAU,
-        )
+        ctx.arc(x, y, 1.6 * k, 0, TAU)
         ctx.fill()
         continue
       }
@@ -510,7 +457,7 @@ export function graph3d(
     }
 
     // Names: the lit ones always, the other policies while there is room for them
-    if (web > 0.5) {
+    {
       /** Places that a name should stay clear of, and how much each one matters. */
       const taken: [number, number, number, number, number][] = [...bends]
       ctx.textBaseline = 'middle'
@@ -580,11 +527,11 @@ export function graph3d(
     if (!coarse || now - last > 30) {
       last = now
       clock += dt
-      since += (hover < 0 || mode === 2) && !held ? dt : 0
+      since += hover < 0 && !held ? dt : 0
       if (since > scene().seconds) begin(index + 1)
       const share = 1 - Math.exp(-dt * 4.2)
       advance(share)
-      paint(share)
+      paint()
     }
     frame = requestAnimationFrame(tick)
   }
@@ -597,7 +544,6 @@ export function graph3d(
 
   new IntersectionObserver(([entry]) => {
     inView = !!entry?.isIntersecting
-    if (inView) void load()
     start()
   }).observe(canvas)
   new ResizeObserver(() => (moving() ? paint() : finish())).observe(canvas)
@@ -610,18 +556,16 @@ export function graph3d(
     const y = event.clientY - box.top
     let found = -1
     let best = 26
-    if (mode === 2) found = board?.hit(x, y) ?? -1
-    else
-      for (let i = 0; i < NAMED; i++) {
-        const far = hypot(seen[i]!.x - x, seen[i]!.y - y) - seen[i]!.z * 6
-        if (far < best) {
-          best = far
-          found = i
-        }
+    for (let i = 0; i < NAMED; i++) {
+      const far = hypot(seen[i]!.x - x, seen[i]!.y - y) - seen[i]!.z * 6
+      if (far < best) {
+        best = far
+        found = i
       }
+    }
     if (found === hover) return
     hover = found
-    canvas.style.cursor = found < 0 || mode === 2 ? '' : 'pointer'
+    canvas.style.cursor = found < 0 ? '' : 'pointer'
     if (!moving()) finish()
   }
   canvas.addEventListener('pointerdown', (event) => {
@@ -635,14 +579,8 @@ export function graph3d(
     if (!held) return event.pointerType === 'mouse' ? pick(event) : undefined
     yaw += (event.clientX - held[0]) * 0.007
     pitch += (event.clientY - held[1]) * 0.005
-    if (mode === 2) {
-      // The panels can be tilted, but always face the reader, and swing back when let go.
-      yaw = max(aim[0] - 0.35, min(aim[0] + 0.5, yaw))
-      pitch = max(-0.2, min(0.35, pitch))
-    } else {
-      pitch = max(-1, min(1, pitch))
-      aim = [yaw, pitch]
-    }
+    pitch = max(-1, min(1, pitch))
+    aim = [yaw, pitch]
     held = [event.clientX, event.clientY]
     if (!moving()) paint()
   })
@@ -655,11 +593,7 @@ export function graph3d(
   })
 
   return {
-    async show(next: number) {
-      wanted = next
-      if (next === 2) await load()
-      // Another panel may have been chosen in the meantime.
-      if (wanted !== next) return
+    show(next: number) {
       mode = next
       hover = -1
       begin(0)

@@ -365,7 +365,7 @@ test('the observability view goes from a spike to its trace and its log line', a
   await page.goto('/#experience')
   const ubs = page.getByRole('article', { name: 'UBS' })
   await ubs.getByRole('button', { name: 'Observability' }).click()
-  await ubs.locator('.graph').scrollIntoViewIfNeeded()
+  await ubs.locator('.dash').scrollIntoViewIfNeeded()
   await expect(ubs.locator('dt')).toHaveText(['Metric', 'Trace', 'Log'])
   await expect(ubs.getByText('Cause: no free connection')).toBeVisible()
   // The row that the drawing shows is marked, one after another, and in the end none is.
@@ -375,6 +375,11 @@ test('the observability view goes from a spike to its trace and its log line', a
   await expect(now).toHaveCount(0, { timeout: 15_000 })
   await ubs.getByRole('button', { name: 'Next example' }).click()
   await expect(ubs.getByText('Cause: one query for each policy')).toBeVisible()
+  await expect(ubs.locator('.dash .many')).toContainText('SELECT policy × 48')
+  // The dashboard takes the place of the graph, and gives it back.
+  await expect(ubs.locator('.graph')).toBeHidden()
+  await ubs.getByRole('button', { name: 'Knowledge graph' }).click()
+  await expect(ubs.locator('.dash')).toBeHidden()
 })
 
 test('mobile navigation supports Escape and a jump to experience', async ({ page }) => {
@@ -634,7 +639,7 @@ test.describe('motion', () => {
     const drawing = page.locator('.graph')
     await drawing.scrollIntoViewIfNeeded()
     const pictures = [await drawing.screenshot()]
-    for (const name of ['GraphRAG', 'Observability']) {
+    for (const name of ['GraphRAG']) {
       await page.getByRole('button', { name }).click()
       await expect
         .poll(async () => {

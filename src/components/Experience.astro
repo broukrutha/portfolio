@@ -1,5 +1,6 @@
 ---
 import Arrow from './Arrow.astro'
+import Dashboard from './Dashboard.astro'
 const systems = [
   {
     name: 'Knowledge graph',
@@ -39,6 +40,7 @@ const systems = [
     </div>
     <div class="systems night">
       <canvas class="graph" aria-hidden="true" hidden></canvas>
+      <Dashboard />
       <div class="words">
         <div class="selector" role="group" aria-label="Explore my work at UBS" hidden>
           {systems.map(({ name }, i) => (
@@ -95,7 +97,7 @@ const systems = [
   </article>
 </section>
 <script>
-  import { graph3d } from '../motion/graph'
+  import { graph3d, type Example } from '../motion/graph'
   import { moving } from '../motion/switch'
   const systems = document.querySelector<HTMLElement>('.systems')!
   const find = <T extends HTMLElement>(query: string) => systems.querySelector<T>(query)!
@@ -107,43 +109,51 @@ const systems = [
   const title = find('.title')
   const rows = find('dl')
   canvas.hidden = example.hidden = false
-  const drawing = graph3d(
-    canvas,
-    find('.words'),
-    (now, mode) => {
-      example.dataset['mode'] = String(mode)
-      title.textContent = now.title
-      rows.replaceChildren(
-        ...now.rows.map(([label, text]) => {
-          const row = document.createElement('div')
-          const name = document.createElement('dt')
-          const value = document.createElement('dd')
-          name.textContent = label
-          name.className = label.toLowerCase()
-          value.textContent = text
-          row.append(name, value)
-          return row
-        }),
-      )
-      if (moving())
-        for (const [i, row] of [title, ...rows.children].entries())
-          row.animate(
-            { opacity: [0, 1], translate: ['0 0.4rem', '0 0'] },
-            { duration: 420, delay: 130 * i, easing: 'ease-out', fill: 'backwards' },
-          )
-    },
-    (row) => [...rows.children].forEach((item, i) => item.classList.toggle('now', i === row)),
-  )
-  function choose(i: number) {
+  const tell = (now: Example, mode: number) => {
+    example.dataset['mode'] = String(mode)
+    title.textContent = now.title
+    rows.replaceChildren(
+      ...now.rows.map(([label, text]) => {
+        const row = document.createElement('div')
+        const name = document.createElement('dt')
+        const value = document.createElement('dd')
+        name.textContent = label
+        name.className = label.toLowerCase()
+        value.textContent = text
+        row.append(name, value)
+        return row
+      }),
+    )
+    if (moving())
+      for (const [i, row] of [title, ...rows.children].entries())
+        row.animate(
+          { opacity: [0, 1], translate: ['0 0.4rem', '0 0'] },
+          { duration: 420, delay: 130 * i, easing: 'ease-out', fill: 'backwards' },
+        )
+  }
+  const point = (row: number) =>
+    [...rows.children].forEach((item, i) => item.classList.toggle('now', i === row))
+  const drawing = graph3d(canvas, find('.words'), tell)
+  const dash = find('.dash')
+  let chosen = 0
+  let board: ReturnType<typeof import('../motion/dash').dashboard> | undefined
+  async function choose(i: number) {
     buttons.forEach((button, k) => button.setAttribute('aria-pressed', String(k === i)))
     panels.forEach((panel, k) => (panel.hidden = k !== i))
-    void drawing.show(i)
+    chosen = i
+    canvas.hidden = i === 2
+    dash.hidden = i !== 2
+    if (i < 2) return drawing.show(i)
+    // The dashboard comes in its own file, for readers who ask for it.
+    const { dashboard } = await import('../motion/dash')
+    board ??= dashboard(dash, tell, point)
+    if (chosen === 2) board.show()
   }
-  buttons.forEach((button, i) => button.addEventListener('click', () => choose(i)))
-  find('.next').addEventListener('click', () => drawing.next())
+  buttons.forEach((button, i) => button.addEventListener('click', () => void choose(i)))
+  find('.next').addEventListener('click', () => (chosen === 2 ? board?.next() : drawing.next()))
   selector.hidden = false
   systems.classList.add('ready')
-  choose(0)
+  void choose(0)
 </script>
 <style>
   section#experience {
@@ -224,6 +234,10 @@ const systems = [
     padding: clamp(1.25rem, 2.4vw, 2.5rem);
     padding-right: 0;
     pointer-events: none;
+  }
+  /* The dashboard needs this height to show all of its rows. */
+  .ready:has(:global(.dash:not([hidden]))) .words {
+    min-height: 46rem;
   }
   .words :is(button, p, h4, dl) {
     pointer-events: auto;

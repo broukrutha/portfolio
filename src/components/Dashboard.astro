@@ -1,0 +1,415 @@
+---
+// The frame of the observability view. src/motion/dash.ts fills it.
+---
+
+<div class="dash" aria-hidden="true" hidden>
+  <div class="board">
+    <div class="bar">
+      <span class="quiet">Dashboards</span>
+      <span class="quiet">/</span>
+      <b>Policy assistant</b>
+      <span class="range">Last 30 minutes</span>
+      <span class="clock"></span>
+    </div>
+    {['Requests', 'Errors', 'Latency p95', ''].map((name) => (
+      <div class="stat panel">
+        <span>{name}</span>
+        <b />
+        <canvas />
+      </div>
+    ))}
+    <div class="rate panel">
+      <p>
+        Requests <span class="quiet">per second</span>
+      </p>
+      <canvas></canvas>
+      <p class="legend">
+        <i class="green"></i>2xx <i class="red"></i>5xx
+      </p>
+    </div>
+    <div class="latency panel">
+      <p>
+        Latency <span class="quiet">limit 1 s</span>
+      </p>
+      <canvas></canvas>
+      <p class="legend">
+        <i class="green"></i>p50 <span class="p50"></span>
+        <i class="yellow"></i>p95 <span class="p95"></span>
+        <i class="orange"></i>p99 <span class="p99"></span>
+      </p>
+      <div class="tip"></div>
+    </div>
+    <div class="trace panel">
+      <p>
+        policy-api: POST /ask <span class="took"></span>
+        <code class="id"></code>
+      </p>
+      <div class="ruler"></div>
+      <div class="spans"></div>
+    </div>
+    <div class="logs panel">
+      <p>
+        Logs{' '}
+        <code class="query">
+          {'{app="policy-api"}'} | trace_id="<span class="id"></span>"
+        </code>
+      </p>
+      <div class="lines"></div>
+    </div>
+  </div>
+</div>
+<style>
+  /* Sizes and colours follow Grafana's dark theme. */
+  .dash {
+    --line: rgb(204 204 220 / 0.14);
+    --names: 40%;
+    container-type: inline-size;
+    position: absolute;
+    inset: clamp(1rem, 1.6vw, 1.5rem);
+    left: calc(min(27rem, 40%) + clamp(1.5rem, 3vw, 3.5rem));
+    color: #d5d6e0;
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+  .dash[hidden] {
+    display: none;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto auto minmax(10.5rem, 1fr);
+    gap: 0.5rem;
+    height: 100%;
+    padding: 0.5rem;
+    background: #111217;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+  }
+  .dash .quiet {
+    color: #9a9ba8;
+  }
+  .dash b {
+    font-weight: 560;
+  }
+  code,
+  .dash :global(.lines) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.6875rem;
+  }
+  .bar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+  }
+  .bar .range {
+    margin-left: auto;
+  }
+  .bar :is(.range, .clock) {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 0.15rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .panel {
+    position: relative;
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0.45rem 0.55rem;
+    overflow: clip;
+    background: #181b1f;
+    border: 1px solid var(--line);
+    border-radius: 0.15rem;
+    transition: border-color 0.3s;
+  }
+  .panel > p {
+    max-width: none;
+    margin: 0;
+    font-weight: 560;
+    white-space: nowrap;
+  }
+  .panel > p .quiet {
+    font-weight: 400;
+  }
+  canvas {
+    display: block;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+  }
+  .stat {
+    grid-column: span 3;
+    height: 5rem;
+  }
+  .stat > span {
+    white-space: nowrap;
+  }
+  .stat b {
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .stat canvas {
+    position: absolute;
+    inset: auto 0 0;
+    height: 1.6rem;
+  }
+  .rate {
+    grid-column: span 5;
+  }
+  .latency {
+    grid-column: span 7;
+  }
+  .panel > .legend {
+    font-size: 0.6875rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  .legend i {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.2rem;
+    margin: 0 0.3rem 0.2rem 0;
+    border-radius: 1rem;
+  }
+  .legend i:not(:first-child) {
+    margin-left: 0.5rem;
+  }
+  .green {
+    background: #73bf69;
+  }
+  .yellow {
+    background: #fade2a;
+  }
+  .orange {
+    background: #ff9830;
+  }
+  .red {
+    background: #f2495c;
+  }
+  .tip {
+    position: absolute;
+    top: 1.4rem;
+    left: 0.55rem;
+    padding: 0.3rem 0.5rem;
+    background: #22252b;
+    border: 1px solid rgb(204 204 220 / 0.25);
+    border-radius: 0.15rem;
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: pre;
+    pointer-events: none;
+  }
+  .tip[hidden] {
+    display: none;
+  }
+  [data-stage='0'] .latency,
+  [data-stage='1'] .trace,
+  [data-stage='2'] .logs {
+    border-color: #6e9fff;
+  }
+  .took {
+    margin-left: 0.3rem;
+    padding: 0.05rem 0.35rem;
+    background: rgb(204 204 220 / 0.12);
+    border-radius: 0.15rem;
+  }
+  .trace code {
+    float: right;
+    color: #9a9ba8;
+    font-weight: 400;
+  }
+  .query {
+    margin-left: 0.3rem;
+    color: #9a9ba8;
+    font-weight: 400;
+  }
+  .ruler {
+    display: flex;
+    margin: 0.35rem 0 0.15rem var(--names);
+    color: #9a9ba8;
+    font-size: 0.6875rem;
+  }
+  .ruler :global(i) {
+    flex: 1;
+    font-style: normal;
+  }
+  .spans :global(.span) {
+    display: grid;
+    grid-template-columns: var(--names) minmax(0, 1fr);
+    align-items: center;
+    height: 1.375rem;
+  }
+  .spans :global(.span:is(.slow, .many)) {
+    background: rgb(255 152 48 / 0.13);
+  }
+  .spans :global(p) {
+    margin: 0 0.5rem 0 calc(var(--d) * 0.7rem);
+    padding-left: 0.4rem;
+    border-left: 3px solid var(--c);
+    color: #a5a6b4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .spans :global(p b) {
+    color: #d5d6e0;
+  }
+  .spans :global(.span > div) {
+    position: relative;
+    height: 100%;
+    background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 25%);
+  }
+  .spans :global(.span div i) {
+    position: absolute;
+    top: 0.25rem;
+    bottom: 0.25rem;
+    min-width: 2px;
+    background: var(--c);
+    border-radius: 0.1rem;
+    font-style: normal;
+    transform-origin: left;
+  }
+  .spans :global(.many div i) {
+    background: repeating-linear-gradient(
+      90deg,
+      var(--c) 0 calc(100% / 48 - 1px),
+      transparent 0 calc(100% / 48)
+    );
+  }
+  .spans :global(em) {
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+    font-size: 0.6875rem;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .spans :global(em.in) {
+    right: 0.2rem;
+    color: #111217;
+    font-weight: 560;
+  }
+  .spans :global(.many em) {
+    padding-inline: 0.2rem;
+    background: var(--c);
+  }
+  .spans :global(em.after) {
+    left: calc(100% + 0.3rem);
+  }
+  .spans :global(em.before) {
+    right: calc(100% + 0.3rem);
+  }
+  .lines {
+    margin-top: 0.3rem;
+  }
+  .lines :global(p) {
+    max-width: none;
+    margin: 0;
+    padding: 0.12rem 0.5rem;
+    border-left: 3px solid #73bf69;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lines :global(p.warn) {
+    background: rgb(255 152 48 / 0.13);
+    border-color: #ff9830;
+  }
+  .lines :global(p span),
+  .lines :global(u) {
+    color: #9a9ba8;
+    text-decoration: none;
+  }
+  .lines :global(s) {
+    text-decoration: none;
+  }
+  .lines :global(b) {
+    color: #73bf69;
+  }
+  .lines :global(.warn b) {
+    color: #ff9830;
+  }
+  /* The trace opens from the chart, and the log lines from the trace. */
+  .spans :global(.span div i) {
+    transition: transform 0.45s calc(var(--i) * 0.14s) cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .lines :global(p) {
+    transition: opacity 0.3s calc(var(--i) * 0.3s);
+  }
+  [data-stage='0'] .spans :global(.span div i) {
+    transform: scaleX(0);
+    transition: none;
+  }
+  [data-stage='0'] .spans,
+  [data-stage='0'] .ruler {
+    opacity: 0.35;
+  }
+  :is([data-stage='0'], [data-stage='1']) .lines :global(p) {
+    opacity: 0;
+    transition: none;
+  }
+  @container (max-width: 560px) {
+    .rate,
+    .lines :global(s),
+    .trace code {
+      display: none;
+    }
+    .latency {
+      grid-column: 1 / -1;
+    }
+    .stat b {
+      font-size: 1rem;
+    }
+  }
+  @container (max-width: 440px) {
+    .board {
+      --names: 47%;
+      grid-template-rows: none;
+    }
+    .latency {
+      height: 12rem;
+    }
+    /* The colour still tells the service. */
+    .spans :global(p b) {
+      display: none;
+    }
+    .lines :global(p) {
+      white-space: normal;
+    }
+    .stat {
+      grid-column: span 6;
+      height: 4.25rem;
+    }
+    .bar > .quiet,
+    .query {
+      display: none;
+    }
+  }
+  @container (max-width: 310px) {
+    .range {
+      display: none;
+    }
+    .clock {
+      margin-left: auto;
+    }
+  }
+  @media (max-width: 910px) {
+    .dash {
+      position: relative;
+      inset: 0;
+      order: 2;
+      margin: 1.25rem 0.75rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spans :global(.span div i),
+    .lines :global(p) {
+      transition: none;
+    }
+  }
+</style>
